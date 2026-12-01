@@ -11,5 +11,6 @@ backups/
 data/gis/_*
 
 # Large intermediate / legacy build outputs (web bundle lives in docs/)
+data/2026-Supp-3-TotalsReport.pdf
 output/tax_zones.geojson
 output/heatmap.html

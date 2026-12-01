@@ -94,6 +94,14 @@ Bottom line: every Brazoria-county zone shows the correct set of entities. The
 - **No school-district "Will Not Collect" or split-rate scenarios** in this build — all 9 ISDs in the rate sheet matched cleanly.
 - **Cross-county districts** (Friendswood ISD, Brazoria/Fort Bend MUDs, Harris-Brazoria MUD #509) are included for the portion that BCAD has mapped; their full footprints may extend outside Brazoria.
 
+## 2026–27 (FY 2027) rate update (2026-11-30)
+
+Added `scripts/parse_rates_2026.py` to extract the Fall 2026 adopted rates (Tax Year 2026 roll / FY 2027 bills payable Jan 31, 2027; Tax Year 2027 rates will not be adopted until Fall 2027) for all 110 entities from BCAD's *2026 Certified Totals (As of Supplement 3, 2026-10-30)* PDF, cross-checked against Brazoria County's Section 26.16 Truth-in-Taxation Summary and individual district rate orders:
+
+- **Entity rate shifts (2025 → 2026–27):** 34 entities lowered rates, 18 raised rates, 58 unchanged.
+- **Notable changes:** Brazoria County + Road & Bridge moved from `$0.304758` (`0.262548 + 0.042210`) to `$0.302531` (`0.260463 + 0.042068`); Alvin ISD `1.1500 → 1.1249`; Angleton ISD `1.0219 → 0.9969`; Columbia-Brazoria ISD `0.9530 → 0.9230`; Danbury ISD `1.1161 → 1.0771`; Brazosport ISD `0.8975 → 0.8907`; Sweeny ISD `0.8439 → 0.8371`; Pearland ISD unchanged at `1.1350`; City of Pearland `0.6300 → 0.627892`; City of West Columbia `0.656503 → 0.560000`; BC MUD #51 `0.8500 → 1.0000`.
+- **Zone totals (`output/tax_zones_2026.csv`):** 431 zones decreased and 80 increased, with 2026–27 combined rates spanning `$0.3179` – `$3.7748` per $100 (`Δ` range `-$0.1294` to `+$0.1414`).
+
 ## To reproduce / refresh
 
 ```

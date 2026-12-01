@@ -1,15 +1,11 @@
-"""Build the web app data bundle (docs/zones.json) for GitHub Pages / static hosting.
+"""Build the multi-year web app data bundle (docs/zones.json) for GitHub Pages / static hosting.
 
-Optimizations vs inline heatmap.html:
-  - Deduplicates entity names & rates into a single lookup dictionary (110 entities
-    instead of repeating strings across 511 features).
-  - Rounds WGS84 coordinates to 5 decimal places (~1.1 m precision, 5x finer than the
-    20 ft geometry simplification tolerance).
-  - Cuts payload from ~4.3 MB inline HTML to ~2.1 MB JSON (~458 KB gzipped over CDN),
-    allowing index.html (~15 KB) to render immediately and fetch zones asynchronously.
-
-Works either with geopandas (reading output/tax_zones.geojson) or pure Python stdlib
-(extracting the already-simplified 20 ft geometry from output/heatmap.html).
+Includes both:
+  - 2025 Adopted Tax Rates (BCAD Nov 2025 rate sheet)
+  - 2026–27 Adopted Tax Rates (Tax Year 2026 / FY 2027 bills due Jan 2027; BCAD Certified
+    Totals Supplement 3 + Truth-in-Taxation adoption orders)
+  - Precomputed zone totals for instant (<5 ms) client-side switching across
+    2026–27 Current, 2025 Prior, and YoY Rate Change (Δ) layers.
 """
 import csv
 import gzip
@@ -23,19 +19,25 @@ DOCS = ROOT / "docs"
 
 GJ_IN = OUT / "tax_zones.geojson"
 HTML_IN = OUT / "heatmap.html"
-ENTITIES_CSV = OUT / "taxing_entities.csv"
+ZONES_JSON_EXISTING = DOCS / "zones.json"
+ENTITIES_2026_CSV = OUT / "taxing_entities_2026.csv"
 ZONES_OUT = DOCS / "zones.json"
 
 SIMPLIFY_FT = 20
 COORD_DECIMALS = 5
 
 
-def load_rates() -> dict:
+def load_entities() -> dict:
     out = {}
-    with open(ENTITIES_CSV, encoding="utf-8") as f:
+    with open(ENTITIES_2026_CSV, encoding="utf-8") as f:
         for r in csv.DictReader(f):
-            rate = float(r["rate_2025"]) if r["rate_2025"] else 0.0
-            out[r["code"]] = {"name": r["name"], "rate": round(rate, 6)}
+            r25 = float(r["rate_2025"]) if r["rate_2025"] else 0.0
+            r26 = float(r["rate_2026"]) if r["rate_2026"] else 0.0
+            out[r["code"]] = {
+                "name": r["name"],
+                "r25": round(r25, 6),
+                "r26": round(r26, 6),
+            }
     return out
 
 
@@ -67,42 +69,53 @@ def load_simplified_geojson() -> dict:
         if m:
             return json.loads(m.group(1))
 
-    raise RuntimeError(
-        "Could not load simplified zones: install geopandas or ensure output/heatmap.html exists."
-    )
+    if ZONES_JSON_EXISTING.exists():
+        print("Reusing pre-simplified geometry from docs/zones.json…")
+        existing = json.loads(ZONES_JSON_EXISTING.read_text(encoding="utf-8"))
+        return existing["zones"]
+
+    raise RuntimeError("Could not load simplified zones geometry.")
 
 
 def main():
     DOCS.mkdir(exist_ok=True)
-    rates = load_rates()
+    entities = load_entities()
     gj = load_simplified_geojson()
 
     entities_used = {}
     slim_features = []
-    rate_min = float("inf")
-    rate_max = float("-inf")
+
+    r25_vals = []
+    r26_vals = []
+    deltas = []
 
     for f in gj["features"]:
         p = f["properties"]
-        total_rate = round(float(p["total_rate"]), 6)
-        rate_min = min(rate_min, total_rate)
-        rate_max = max(rate_max, total_rate)
+        zone_id = p.get("zone_id") or p.get("id")
+        area = round(float(p.get("area_acres") if "area_acres" in p else p.get("a")), 2)
+        codes_str = p.get("entity_codes") or p.get("c")
+        codes = codes_str.split("|")
 
-        codes_str = p["entity_codes"]
-        for c in codes_str.split("|"):
+        for c in codes:
             if c not in entities_used:
-                if c in rates:
-                    entities_used[c] = rates[c]
-                else:
-                    entities_used[c] = {"name": c, "rate": 0.0}
+                entities_used[c] = entities.get(c, {"name": c, "r25": 0.0, "r26": 0.0})
+
+        r25 = round(sum(entities_used[c]["r25"] for c in codes), 6)
+        r26 = round(sum(entities_used[c]["r26"] for c in codes), 6)
+        delta = round(r26 - r25, 6)
+
+        r25_vals.append(r25)
+        r26_vals.append(r26)
+        deltas.append(delta)
 
         slim_features.append(
             {
                 "type": "Feature",
                 "properties": {
-                    "id": p["zone_id"],
-                    "r": total_rate,
-                    "a": round(float(p["area_acres"]), 2),
+                    "id": zone_id,
+                    "r25": r25,
+                    "r26": r26,
+                    "a": area,
                     "c": codes_str,
                 },
                 "geometry": {
@@ -114,10 +127,15 @@ def main():
 
     bundle = {
         "meta": {
-            "tax_year": 2025,
             "zone_count": len(slim_features),
-            "rate_min": round(rate_min, 4),
-            "rate_max": round(rate_max, 4),
+            "rate_min_2025": round(min(r25_vals), 4),
+            "rate_max_2025": round(max(r25_vals), 4),
+            "rate_min_2026": round(min(r26_vals), 4),
+            "rate_max_2026": round(max(r26_vals), 4),
+            "delta_min": round(min(deltas), 4),
+            "delta_max": round(max(deltas), 4),
+            "zones_down": sum(1 for d in deltas if d < -1e-7),
+            "zones_up": sum(1 for d in deltas if d > 1e-7),
         },
         "entities": entities_used,
         "zones": {
@@ -134,7 +152,9 @@ def main():
     gz_kb = len(gzip.compress(payload.encode("utf-8"), compresslevel=9)) / 1024
     print(f"Wrote {ZONES_OUT} ({len(slim_features)} zones)")
     print(f"  Raw size: {raw_kb:.1f} KB  |  Gzipped transfer size: {gz_kb:.1f} KB")
-    print(f"  Rate range: ${rate_min:.4f} – ${rate_max:.4f}")
+    print(f"  2025 range:    ${min(r25_vals):.4f} – ${max(r25_vals):.4f}")
+    print(f"  2026–27 range: ${min(r26_vals):.4f} – ${max(r26_vals):.4f}")
+    print(f"  Delta range:   {min(deltas):+.4f} – {max(deltas):+.4f}")
 
 
 if __name__ == "__main__":

@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Brazoria County 2025 Property Tax Rate Map</title>
+<title>Brazoria County Property Tax Rate Map (2025 &amp; 2026–27)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Interactive 2025 property tax rate heat map and address lookup for all 511 taxing-entity overlay zones in Brazoria County, Texas.">
-<meta property="og:title" content="Brazoria County 2025 Property Tax Rate Map">
-<meta property="og:description" content="Search any Brazoria County address or click the map to see the itemized 2025 property tax rate across county, ISD, city, MUD, drainage, college, and ESD jurisdictions.">
+<meta name="description" content="Interactive 2025 and 2026–27 (FY 2027) property tax rate heat map, year-over-year change layer, and address lookup for all 511 taxing-entity overlay zones in Brazoria County, Texas.">
+<meta property="og:title" content="Brazoria County Property Tax Rate Map (2026–27 Updated)">
+<meta property="og:description" content="Search any Brazoria County address or switch between 2026–27 adopted rates (due Jan 2027), 2025 prior rates, and year-over-year rate changes across all 511 tax zones.">
 <meta property="og:type" content="website">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
@@ -19,10 +19,10 @@
   }
   #map { position: absolute; inset: 0; background: #e5e7eb; }
 
-  /* Top header + address search panel */
+  /* Top header + layer switcher + address search panel */
   .top-panel {
     position: absolute; top: 12px; left: 12px;
-    z-index: 1000; width: min(460px, calc(100vw - 68px));
+    z-index: 1000; width: min(475px, calc(100vw - 68px));
     background: rgba(255, 255, 255, 0.96);
     backdrop-filter: blur(6px);
     padding: 10px 12px;
@@ -36,7 +36,28 @@
     display: block; font-weight: 400; font-size: 11px; color: #555; margin-top: 2px; line-height: 1.35;
   }
 
-  .search-wrap { position: relative; margin-top: 8px; }
+  /* Layer segmented switcher */
+  .layer-bar {
+    display: flex; gap: 3px; margin-top: 8px;
+    background: #f1f5f9; padding: 3px; border-radius: 7px;
+    border: 1px solid #e2e8f0;
+  }
+  .layer-btn {
+    flex: 1; border: none; background: transparent; color: #475569;
+    font-size: 12px; font-weight: 600; padding: 5px 6px; border-radius: 5px;
+    cursor: pointer; transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+    text-align: center; white-space: nowrap;
+  }
+  .layer-btn:hover { color: #0f172a; }
+  .layer-btn.active {
+    background: #fff; color: #1d4ed8;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  }
+  .layer-caption {
+    font-size: 11px; color: #4b5563; margin-top: 4px; line-height: 1.3;
+  }
+
+  .search-wrap { position: relative; margin-top: 7px; }
   .search-form {
     display: flex; align-items: center; gap: 6px;
   }
@@ -55,7 +76,6 @@
   #addr-input:focus {
     border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
   }
-  /* Hide native webkit search cancel so our custom clear button handles pin reset */
   #addr-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 
   .clear-btn {
@@ -125,13 +145,22 @@
   .hover-info {
     background: rgba(255,255,255,0.95); padding: 7px 11px; border-radius: 6px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.18); font-size: 12px;
-    min-width: 200px; max-width: min(340px, 60vw);
+    min-width: 220px; max-width: min(360px, 60vw);
   }
+  .hover-info .rate-line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .hover-info .rate { font-size: 16px; font-weight: 700; color: #111827; }
 
+  .delta-pill {
+    display: inline-block; padding: 1px 6px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .delta-down { background: #dcfce7; color: #166534; }
+  .delta-up   { background: #fee2e2; color: #991b1b; }
+  .delta-flat { background: #f3f4f6; color: #4b5563; }
+
   /* Popups */
-  .leaflet-popup-content { max-width: 340px; min-width: 250px; font-size: 12px; line-height: 1.35; margin: 12px 14px; }
-  .leaflet-popup-content h3 { margin: 0 0 3px 0; font-size: 14px; color: #111827; }
+  .leaflet-popup-content { max-width: 390px; min-width: 290px; font-size: 12px; line-height: 1.35; margin: 12px 14px; }
+  .leaflet-popup-content h3 { margin: 0 0 3px 0; font-size: 14px; color: #111827; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .popup-addr {
     background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
     padding: 5px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
@@ -143,20 +172,31 @@
   }
   .leaflet-popup-content .subtitle { color: #555; margin-bottom: 7px; font-size: 11px; }
   .leaflet-popup-content table { border-collapse: collapse; width: 100%; }
-  .leaflet-popup-content td { padding: 3px 5px; border-bottom: 1px solid #eee; vertical-align: top; }
-  .leaflet-popup-content td.rate { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .leaflet-popup-content th, .leaflet-popup-content td {
+    padding: 3px 4px; border-bottom: 1px solid #eee; vertical-align: top; text-align: left;
+  }
+  .leaflet-popup-content th { font-size: 11px; color: #4b5563; border-bottom: 1.5px solid #cbd5e1; }
+  .leaflet-popup-content th.num, .leaflet-popup-content td.num {
+    text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .leaflet-popup-content td.muted { color: #6b7280; }
+  .leaflet-popup-content td.active-col { font-weight: 600; color: #111827; }
+  .leaflet-popup-content td.chg-down { color: #15803d; font-weight: 600; }
+  .leaflet-popup-content td.chg-up   { color: #b91c1c; font-weight: 600; }
+  .leaflet-popup-content td.chg-flat { color: #9ca3af; }
   .leaflet-popup-content tr.total td {
     font-weight: 700; border-top: 2px solid #333; border-bottom: none; padding-top: 5px;
   }
   .leaflet-popup-content .code { color: #888; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
   .popup-actions {
     margin-top: 8px; padding-top: 6px; border-top: 1px solid #e5e7eb;
-    display: flex; justify-content: flex-end;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
+  .popup-note { font-size: 10.5px; color: #6b7280; }
   .share-link-btn {
     background: #f3f4f6; border: 1px solid #d1d5db; color: #374151;
     border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 500;
-    cursor: pointer; transition: background 0.15s;
+    cursor: pointer; transition: background 0.15s; white-space: nowrap;
   }
   .share-link-btn:hover { background: #e5e7eb; color: #111827; }
 
@@ -164,11 +204,12 @@
     .top-panel { top: 8px; left: 8px; width: calc(100vw - 58px); padding: 8px 10px; }
     .top-panel h1 { font-size: 13px; }
     .top-panel .sub { display: none; }
-    .search-wrap { margin-top: 6px; }
+    .layer-btn { font-size: 11px; padding: 4px 4px; }
     .hover-info { display: none; }
     .legend { padding: 7px 9px; font-size: 11px; line-height: 1.35; }
     .legend h4 { font-size: 11.5px; margin-bottom: 3px; }
     .legend .swatch { width: 13px; height: 10px; margin-right: 6px; }
+    .leaflet-popup-content { min-width: 260px; max-width: 320px; font-size: 11.5px; }
   }
 </style>
 </head>
@@ -176,8 +217,18 @@
 <div id="map"></div>
 
 <div class="top-panel">
-  <h1>Brazoria County — 2025 Property Tax Rate Map</h1>
-  <span class="sub">Brazoria County parcels only. Cross-county cities (Pearland, Friendswood, Manvel) are clipped at the county line — neighboring-county parcels pay a different rate.</span>
+  <h1>Brazoria County — Property Tax Rate Map</h1>
+  <span class="sub">Brazoria County parcels only. Cross-county cities (Pearland, Friendswood, Manvel) are clipped at the county line.</span>
+
+  <div class="layer-bar" role="tablist" aria-label="Tax rate layer">
+    <button type="button" class="layer-btn active" data-layer="2026" role="tab" aria-selected="true">2026–27 Adopted</button>
+    <button type="button" class="layer-btn" data-layer="2025" role="tab" aria-selected="false">2025 Prior</button>
+    <button type="button" class="layer-btn" data-layer="diff" role="tab" aria-selected="false">YoY Change (&Delta;)</button>
+  </div>
+  <div class="layer-caption" id="layer-caption">
+    Adopted Fall 2026 for FY 2027 bills (due Jan 2027). 2027 tax-roll rates adopt Fall 2027.
+  </div>
+
   <div class="search-wrap">
     <form class="search-form" id="search-form" role="search">
       <div class="search-input-box">
@@ -205,30 +256,77 @@
 (function () {
   "use strict";
 
-  // Escape all data-derived strings before touching innerHTML.
   function esc(v) {
     return String(v == null ? "" : v)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
   const fmt = (n) => Number(n).toLocaleString();
-
-  const BREAKS = [0.50, 1.00, 1.50, 2.00, 2.50, 3.00, 3.50];
-  const COLORS = ["#ffffcc","#ffeda0","#fed976","#feb24c","#fd8d3c","#fc4e2a","#e31a1c","#b10026"];
-  function colorForRate(r) {
-    for (let i = 0; i < BREAKS.length; i++) if (r < BREAKS[i]) return COLORS[i];
-    return COLORS[COLORS.length - 1];
+  function fmtSigned(d, digits) {
+    const num = Number(d);
+    if (Math.abs(num) < 1e-7) return "0." + "0".repeat(digits);
+    return (num > 0 ? "+" : "") + num.toFixed(digits);
   }
+
+  // Active layer mode: "2026" (default: 2026–27 FY27), "2025", or "diff"
+  const initParams = new URLSearchParams(window.location.search);
+  const rawLayerParam = initParams.get("layer");
+  let activeLayer = (rawLayerParam === "2025" || rawLayerParam === "diff") ? rawLayerParam : "2026";
+
+  const RATE_BREAKS = [0.50, 1.00, 1.50, 2.00, 2.50, 3.00, 3.50];
+  const RATE_COLORS = ["#ffffcc","#ffeda0","#fed976","#feb24c","#fd8d3c","#fc4e2a","#e31a1c","#b10026"];
+
+  // Diverging green (lowered) -> neutral -> red (raised) breaks for YoY rate delta per $100
+  const DIFF_BREAKS = [-0.05, -0.02, -0.002, 0.002, 0.02, 0.05];
+  const DIFF_COLORS = ["#15803d","#4ade80","#bbf7d0","#f3f4f6","#fed7aa","#fb923c","#dc2626"];
+
+  function colorForRate(r) {
+    for (let i = 0; i < RATE_BREAKS.length; i++) if (r < RATE_BREAKS[i]) return RATE_COLORS[i];
+    return RATE_COLORS[RATE_COLORS.length - 1];
+  }
+  function colorForDiff(d) {
+    for (let i = 0; i < DIFF_BREAKS.length; i++) if (d < DIFF_BREAKS[i]) return DIFF_COLORS[i];
+    return DIFF_COLORS[DIFF_COLORS.length - 1];
+  }
+
   function styleZone(feature) {
+    const p = feature.properties;
+    let fill;
+    if (activeLayer === "diff") {
+      fill = colorForDiff(p.delta);
+    } else if (activeLayer === "2025") {
+      fill = colorForRate(p.rate_2025);
+    } else {
+      fill = colorForRate(p.rate_2026);
+    }
     return {
-      fillColor: colorForRate(feature.properties.total_rate),
-      weight: 0.4, color: "#666", fillOpacity: 0.72,
+      fillColor: fill,
+      weight: 0.4,
+      color: "#666",
+      fillOpacity: 0.74,
     };
   }
 
-  // Brazoria County search bounding box (lonMin, latMin, lonMax, latMax)
+  const LAYER_CAPTIONS = {
+    "2026": "Adopted Fall 2026 for FY 2027 bills (due Jan 2027). 2027 tax-roll rates adopt Fall 2027.",
+    "2025": "Prior-year 2025 adopted rates (due Jan 2026 · original May 2026 map).",
+    "diff": "Year-over-year change per $100 valuation (2025 → 2026–27): green = lower rate, red = higher.",
+  };
+
+  let bundleMeta = {
+    rate_min_2025: 0.3195, rate_max_2025: 3.7840,
+    rate_min_2026: 0.3179, rate_max_2026: 3.7748,
+    delta_min: -0.1294, delta_max: 0.1414,
+    zones_down: 431, zones_up: 80,
+  };
+
   const SEARCH_EXTENT = "-96.12,28.80,-95.05,29.65";
   const ESRI_BASE = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer";
+  const POPUP_OPTS = {
+    maxWidth: 395,
+    autoPanPaddingTopLeft: L.point(16, 170),
+    autoPanPaddingBottomRight: L.point(16, 24),
+  };
 
   const map = L.map("map", { preferCanvas: true, zoomControl: false }).setView([29.18, -95.48], 10);
   L.control.zoom({ position: "topright" }).addTo(map);
@@ -237,6 +335,16 @@
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
+
+  function deltaBadgeHtml(delta) {
+    if (delta < -1e-6) {
+      return '<span class="delta-pill delta-down">&darr; ' + esc(delta.toFixed(4)) + ' YoY</span>';
+    }
+    if (delta > 1e-6) {
+      return '<span class="delta-pill delta-up">&uarr; +' + esc(delta.toFixed(4)) + ' YoY</span>';
+    }
+    return '<span class="delta-pill delta-flat">Unchanged YoY</span>';
+  }
 
   // Hover info control (bottom-left)
   const info = L.control({ position: "bottomleft" });
@@ -250,11 +358,21 @@
       this._div.innerHTML = '<div style="color:#666">Hover for rate &middot; click or search address for breakdown</div>';
       return;
     }
-    this._div.innerHTML =
-      '<div class="rate">$' + Number(p.total_rate).toFixed(4) + ' / $100</div>' +
-      '<div style="color:#555">Zone ' + esc(p.zone_id) + ' &middot; ' + esc(p.entity_count) + ' entities &middot; ' +
+    let headline;
+    if (activeLayer === "diff") {
+      headline = '<div class="rate-line"><span class="rate">' + esc(fmtSigned(p.delta, 4)) + ' / $100</span>' +
+        '<span style="color:#555;font-size:11.5px">($' + Number(p.rate_2025).toFixed(4) + ' &rarr; $' + Number(p.rate_2026).toFixed(4) + ')</span></div>';
+    } else if (activeLayer === "2025") {
+      headline = '<div class="rate-line"><span class="rate">$' + Number(p.rate_2025).toFixed(4) + ' / $100</span>' +
+        '<span style="color:#555;font-size:11.5px">(2026–27: $' + Number(p.rate_2026).toFixed(4) + ')</span></div>';
+    } else {
+      headline = '<div class="rate-line"><span class="rate">$' + Number(p.rate_2026).toFixed(4) + ' / $100</span>' +
+        deltaBadgeHtml(p.delta) + '</div>';
+    }
+    this._div.innerHTML = headline +
+      '<div style="color:#555;margin-top:2px">Zone ' + esc(p.zone_id) + ' &middot; ' + esc(p.entity_count) + ' entities &middot; ' +
       esc(fmt(p.area_acres)) + ' acres</div>' +
-      '<div style="font-size:11px;color:#777;margin-top:4px">' + esc(p.entity_names) + '</div>';
+      '<div style="font-size:11px;color:#777;margin-top:3px">' + esc(p.entity_names) + '</div>';
   };
   info.addTo(map);
 
@@ -262,35 +380,89 @@
   const legend = L.control({ position: "bottomright" });
   legend.onAdd = function () {
     this._div = L.DomUtil.create("div", "legend");
-    this.render("0.3195", "3.7840");
+    this.render();
     return this._div;
   };
-  legend.render = function (rateMin, rateMax) {
-    const labels = [
-      ["< $0.50", COLORS[0]],
-      ["$0.50 – $1.00", COLORS[1]],
-      ["$1.00 – $1.50", COLORS[2]],
-      ["$1.50 – $2.00", COLORS[3]],
-      ["$2.00 – $2.50", COLORS[4]],
-      ["$2.50 – $3.00", COLORS[5]],
-      ["$3.00 – $3.50", COLORS[6]],
-      ["≥ $3.50", COLORS[7]],
-    ];
-    let html = "<h4>Total tax rate per $100</h4>";
-    for (const [lbl, c] of labels) {
-      html += '<div class="row"><div class="swatch" style="background:' +
-        esc(c) + '"></div>' + esc(lbl) + '</div>';
+  legend.render = function () {
+    if (activeLayer === "diff") {
+      const labels = [
+        ["< -$0.05 (larger drop)", DIFF_COLORS[0]],
+        ["-$0.05 to -$0.02", DIFF_COLORS[1]],
+        ["-$0.02 to -$0.002", DIFF_COLORS[2]],
+        ["Nearly flat (±$0.002)", DIFF_COLORS[3]],
+        ["+$0.002 to +$0.02", DIFF_COLORS[4]],
+        ["+$0.02 to +$0.05", DIFF_COLORS[5]],
+        ["≥ +$0.05 (larger rise)", DIFF_COLORS[6]],
+      ];
+      let html = "<h4>Rate change per $100 (2025 &rarr; 2026–27)</h4>";
+      for (const [lbl, c] of labels) {
+        html += '<div class="row"><div class="swatch" style="background:' + esc(c) + '"></div>' + esc(lbl) + '</div>';
+      }
+      html += '<div style="margin-top:6px;color:#666;font-size:11px">' +
+        esc(bundleMeta.zones_down) + ' zones lowered &middot; ' + esc(bundleMeta.zones_up) + ' raised<br>' +
+        'Range: ' + esc(fmtSigned(bundleMeta.delta_min, 4)) + ' to ' + esc(fmtSigned(bundleMeta.delta_max, 4)) + '</div>';
+      this._div.innerHTML = html;
+      return;
     }
-    html += '<div style="margin-top:6px;color:#666;font-size:11px">Source: BCAD 2025 adopted rates<br>' +
-      'Data range: $' + esc(rateMin) + ' – $' + esc(rateMax) + '</div>';
+
+    const is2025 = activeLayer === "2025";
+    const rMin = Number(is2025 ? bundleMeta.rate_min_2025 : bundleMeta.rate_min_2026).toFixed(4);
+    const rMax = Number(is2025 ? bundleMeta.rate_max_2025 : bundleMeta.rate_max_2026).toFixed(4);
+    const title = is2025 ? "2025 tax rate per $100" : "2026–27 tax rate per $100";
+    const source = is2025 ? "BCAD 2025 adopted rates" : "BCAD 2026 Supp. 3 / FY27 rates";
+    const labels = [
+      ["< $0.50", RATE_COLORS[0]],
+      ["$0.50 – $1.00", RATE_COLORS[1]],
+      ["$1.00 – $1.50", RATE_COLORS[2]],
+      ["$1.50 – $2.00", RATE_COLORS[3]],
+      ["$2.00 – $2.50", RATE_COLORS[4]],
+      ["$2.50 – $3.00", RATE_COLORS[5]],
+      ["$3.00 – $3.50", RATE_COLORS[6]],
+      ["≥ $3.50", RATE_COLORS[7]],
+    ];
+    let html = "<h4>" + esc(title) + "</h4>";
+    for (const [lbl, c] of labels) {
+      html += '<div class="row"><div class="swatch" style="background:' + esc(c) + '"></div>' + esc(lbl) + '</div>';
+    }
+    html += '<div style="margin-top:6px;color:#666;font-size:11px">Source: ' + esc(source) + '<br>' +
+      'Data range: $' + esc(rMin) + ' – $' + esc(rMax) + '</div>';
     this._div.innerHTML = html;
   };
   legend.addTo(map);
 
-  // Build HTML popup content for a zone (and optional searched address header)
+  function syncUrlState(extra) {
+    const cur = new URL(window.location.href);
+    const next = new URL(window.location.href);
+    if (extra && extra.clearLocation) {
+      next.search = "";
+    }
+    if (extra && extra.lat != null && extra.lng != null) {
+      next.searchParams.delete("zone");
+      next.searchParams.set("lat", Number(extra.lat).toFixed(5));
+      next.searchParams.set("lng", Number(extra.lng).toFixed(5));
+      if (extra.address) next.searchParams.set("addr", extra.address);
+      else next.searchParams.delete("addr");
+    } else if (extra && extra.zoneId) {
+      next.searchParams.delete("lat");
+      next.searchParams.delete("lng");
+      next.searchParams.delete("addr");
+      next.searchParams.set("zone", extra.zoneId);
+    } else if (!extra) {
+      // Preserve existing location/zone params when only switching layers
+      next.search = cur.search;
+    }
+    if (activeLayer !== "2026") {
+      next.searchParams.set("layer", activeLayer);
+    } else {
+      next.searchParams.delete("layer");
+    }
+    window.history.replaceState(null, "", next.toString());
+  }
+
   function buildShareUrl(opts) {
     const u = new URL(window.location.href);
     u.search = "";
+    if (activeLayer !== "2026") u.searchParams.set("layer", activeLayer);
     if (opts && opts.lat != null && opts.lng != null) {
       u.searchParams.set("lat", Number(opts.lat).toFixed(5));
       u.searchParams.set("lng", Number(opts.lng).toFixed(5));
@@ -305,30 +477,53 @@
     const addrBanner = (opts && opts.address)
       ? '<div class="popup-addr">' + esc(opts.address) + '</div>'
       : '';
+    const col25Cls = activeLayer === "2025" ? "num active-col" : "num muted";
+    const col26Cls = activeLayer === "2026" ? "num active-col" : "num";
+
     const rows = p.breakdown.map(function (b) {
+      const d = b.r26 - b.r25;
+      let dCls = "num chg-flat";
+      let dTxt = "&mdash;";
+      if (d < -1e-7) { dCls = "num chg-down"; dTxt = d.toFixed(4); }
+      else if (d > 1e-7) { dCls = "num chg-up"; dTxt = "+" + d.toFixed(4); }
+
       return '<tr><td>' + esc(b.name) +
         '<div class="code">' + esc(b.code) + '</div></td>' +
-        '<td class="rate">$' + Number(b.rate).toFixed(6) + '</td></tr>';
+        '<td class="' + col25Cls + '">$' + Number(b.r25).toFixed(4) + '</td>' +
+        '<td class="' + col26Cls + '">$' + Number(b.r26).toFixed(4) + '</td>' +
+        '<td class="' + dCls + '">' + dTxt + '</td></tr>';
     }).join("");
+
+    let totDeltaCls = "num chg-flat";
+    if (p.delta < -1e-7) totDeltaCls = "num chg-down";
+    else if (p.delta > 1e-7) totDeltaCls = "num chg-up";
+
     const shareUrl = buildShareUrl(
       (opts && opts.lat != null) ? opts : { zoneId: p.zone_id }
     );
+
     return addrBanner +
-      '<h3>Zone ' + esc(p.zone_id) + '</h3>' +
+      '<h3><span>Zone ' + esc(p.zone_id) + '</span>' + deltaBadgeHtml(p.delta) + '</h3>' +
       '<div class="subtitle">' + esc(p.entity_count) + ' taxing entities &middot; ' +
       esc(fmt(p.area_acres)) + ' acres</div>' +
-      '<table><thead><tr><td><strong>Entity</strong></td>' +
-      '<td class="rate"><strong>Rate /$100</strong></td></tr></thead><tbody>' +
+      '<table><thead><tr>' +
+      '<th>Entity</th>' +
+      '<th class="num">2025</th>' +
+      '<th class="num">2026–27</th>' +
+      '<th class="num">&Delta;</th>' +
+      '</tr></thead><tbody>' +
       rows +
-      '<tr class="total"><td>TOTAL EFFECTIVE RATE</td>' +
-      '<td class="rate">$' + Number(p.total_rate).toFixed(6) + '</td></tr>' +
+      '<tr class="total"><td>TOTAL /$100</td>' +
+      '<td class="num">$' + Number(p.rate_2025).toFixed(4) + '</td>' +
+      '<td class="num">$' + Number(p.rate_2026).toFixed(4) + '</td>' +
+      '<td class="' + totDeltaCls + '">' + esc(fmtSigned(p.delta, 4)) + '</td></tr>' +
       '</tbody></table>' +
       '<div class="popup-actions">' +
+      '<span class="popup-note">2026–27 = 2026 roll (due Jan 2027)</span>' +
       '<button type="button" class="share-link-btn" data-share-url="' + esc(shareUrl) + '">Copy share link</button>' +
       '</div>';
   }
 
-  // Handle "Copy share link" clicks inside any Leaflet popup
   document.addEventListener("click", function (e) {
     const btn = e.target.closest(".share-link-btn");
     if (!btn) return;
@@ -346,7 +541,7 @@
     }
   });
 
-  // Geometry helpers for fast exact point-in-polygon lookup
+  // Point-in-polygon helpers
   function computeBBox(coords, box) {
     if (typeof coords[0] === "number") {
       const x = coords[0], y = coords[1];
@@ -374,7 +569,7 @@
   function pointInPolygonRings(lng, lat, rings) {
     if (!rings.length || !pointInRing(lng, lat, rings[0])) return false;
     for (let k = 1; k < rings.length; k++) {
-      if (pointInRing(lng, lat, rings[k])) return false; // inside an interior hole
+      if (pointInRing(lng, lat, rings[k])) return false;
     }
     return true;
   }
@@ -391,12 +586,23 @@
     return false;
   }
 
-  // State populated when zones.json finishes loading
   let geojsonLayer = null;
-  const indexedFeatures = []; // { feature, layer, bbox }
+  const indexedFeatures = [];
   const layersByZoneId = new Map();
   let pinnedLayer = null;
   let searchMarker = null;
+  let lastPinMeta = null; // { props, address, lat, lng } for refreshing open marker popup on layer switch
+
+  function applyPinnedStyle(lyr) {
+    const base = styleZone(lyr.feature);
+    lyr.setStyle({
+      fillColor: base.fillColor,
+      weight: 2.5,
+      color: "#1d4ed8",
+      fillOpacity: 0.86,
+    });
+    lyr.bringToFront();
+  }
 
   function setPinnedLayer(lyr) {
     if (pinnedLayer && geojsonLayer) {
@@ -404,8 +610,7 @@
     }
     pinnedLayer = lyr;
     if (pinnedLayer) {
-      pinnedLayer.setStyle({ weight: 2.5, color: "#1d4ed8", fillOpacity: 0.84 });
-      pinnedLayer.bringToFront();
+      applyPinnedStyle(pinnedLayer);
     }
   }
 
@@ -414,11 +619,58 @@
       const item = indexedFeatures[i];
       const b = item.bbox;
       if (lng < b[0] || lat < b[1] || lng > b[2] || lat > b[3]) continue;
-      if (pointInGeometry(lng, lat, item.feature.geometry)) {
-        return item;
-      }
+      if (pointInGeometry(lng, lat, item.feature.geometry)) return item;
     }
     return null;
+  }
+
+  // Layer switcher UI wiring
+  const layerCaptionEl = document.getElementById("layer-caption");
+  const layerBtns = document.querySelectorAll(".layer-btn[data-layer]");
+
+  function setActiveLayer(mode, updateHistory) {
+    activeLayer = mode;
+    layerBtns.forEach(function (btn) {
+      const isMatch = btn.getAttribute("data-layer") === mode;
+      btn.classList.toggle("active", isMatch);
+      btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+    });
+    layerCaptionEl.textContent = LAYER_CAPTIONS[mode] || "";
+    legend.render();
+
+    if (geojsonLayer) {
+      geojsonLayer.setStyle(styleZone);
+      if (pinnedLayer) applyPinnedStyle(pinnedLayer);
+    }
+
+    info.update(pinnedLayer ? pinnedLayer.feature.properties : null);
+
+    // Refresh any open popup so active column highlighting and share URL stay current
+    if (searchMarker && searchMarker.isPopupOpen() && lastPinMeta && lastPinMeta.props) {
+      searchMarker.setPopupContent(buildPopup(lastPinMeta.props, lastPinMeta));
+    } else if (geojsonLayer) {
+      geojsonLayer.eachLayer(function (lyr) {
+        if (lyr.isPopupOpen()) {
+          lyr.setPopupContent(buildPopup(lyr.feature.properties));
+        }
+      });
+    }
+
+    if (updateHistory) syncUrlState(null);
+  }
+
+  layerBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const mode = btn.getAttribute("data-layer");
+      if (mode && mode !== activeLayer) {
+        setActiveLayer(mode, true);
+      }
+    });
+  });
+
+  // Initialize button states if ?layer=2025 or ?layer=diff was passed in URL
+  if (activeLayer !== "2026") {
+    setActiveLayer(activeLayer, false);
   }
 
   // Load zones.json asynchronously
@@ -434,19 +686,21 @@
     .then(function (bundle) {
       const entities = bundle.entities || {};
       const fc = bundle.zones;
+      if (bundle.meta) bundleMeta = bundle.meta;
 
-      // Hydrate compact feature properties in memory
       for (let i = 0; i < fc.features.length; i++) {
         const f = fc.features[i];
         const p = f.properties;
         const codes = p.c.split("|");
         const breakdown = codes.map(function (code) {
-          const info = entities[code] || { name: code, rate: 0 };
-          return { code: code, name: info.name, rate: info.rate };
+          const info = entities[code] || { name: code, r25: 0, r26: 0 };
+          return { code: code, name: info.name, r25: info.r25, r26: info.r26 };
         });
         f.properties = {
           zone_id: p.id,
-          total_rate: p.r,
+          rate_2025: p.r25,
+          rate_2026: p.r26,
+          delta: Number((p.r26 - p.r25).toFixed(6)),
           area_acres: p.a,
           entity_codes: p.c,
           entity_count: codes.length,
@@ -455,12 +709,7 @@
         };
       }
 
-      if (bundle.meta) {
-        legend.render(
-          Number(bundle.meta.rate_min).toFixed(4),
-          Number(bundle.meta.rate_max).toFixed(4)
-        );
-      }
+      legend.render();
 
       geojsonLayer = L.geoJSON(fc, {
         style: styleZone,
@@ -472,17 +721,13 @@
 
           lyr.bindPopup(function () {
             return buildPopup(feature.properties);
-          }, {
-            maxWidth: 360,
-            autoPanPaddingTopLeft: L.point(16, 125),
-            autoPanPaddingBottomRight: L.point(16, 24),
-          });
+          }, POPUP_OPTS);
 
           lyr.on({
             mouseover: function (e) {
               const l = e.target;
               if (l !== pinnedLayer) {
-                l.setStyle({ weight: 2, color: "#222", fillOpacity: 0.85 });
+                l.setStyle({ weight: 2, color: "#222", fillOpacity: 0.86 });
                 l.bringToFront();
                 if (pinnedLayer) pinnedLayer.bringToFront();
               }
@@ -496,18 +741,15 @@
               info.update(pinnedLayer ? pinnedLayer.feature.properties : null);
             },
             click: function () {
-              const u = new URL(window.location.href);
-              u.search = "";
-              u.searchParams.set("zone", feature.properties.zone_id);
-              window.history.replaceState(null, "", u.toString());
-            }
+              lastPinMeta = null;
+              syncUrlState({ zoneId: feature.properties.zone_id });
+            },
           });
         },
       }).addTo(map);
 
       loadingPill.classList.add("hidden");
 
-      // Only fit county bounds if a deep link or search hasn't positioned the map
       if (!hasInitialDeepLink) {
         map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
       }
@@ -597,9 +839,19 @@
           const list = (data.suggestions || []).filter(function (s) { return !s.isCollection; });
           renderSuggestions(list);
         })
-        .catch(function () { /* ignore aborted/offline suggest */ });
+        .catch(function () {});
     }, 200);
   });
+
+  function selectSuggestionByIndex(idx) {
+    const chosen = currentSuggestions[idx];
+    closeSuggestions();
+    if (chosen) {
+      addrInput.value = chosen.text.replace(/, USA$/, "");
+      clearBtn.classList.add("visible");
+      runGeocode(chosen.text, chosen.magicKey);
+    }
+  }
 
   addrInput.addEventListener("keydown", function (e) {
     if (!currentSuggestions.length) return;
@@ -615,23 +867,9 @@
       closeSuggestions();
     } else if (e.key === "Enter" && activeSuggestionIdx >= 0) {
       e.preventDefault();
-      const chosen = currentSuggestions[activeSuggestionIdx];
-      closeSuggestions();
-      addrInput.value = chosen.text.replace(/, USA$/, "");
-      clearBtn.classList.add("visible");
-      runGeocode(chosen.text, chosen.magicKey);
+      selectSuggestionByIndex(activeSuggestionIdx);
     }
   });
-
-  function selectSuggestionByIndex(idx) {
-    const chosen = currentSuggestions[idx];
-    closeSuggestions();
-    if (chosen) {
-      addrInput.value = chosen.text.replace(/, USA$/, "");
-      clearBtn.classList.add("visible");
-      runGeocode(chosen.text, chosen.magicKey);
-    }
-  }
 
   suggestionsEl.addEventListener("mousedown", function (e) {
     const li = e.target.closest("li[data-idx]");
@@ -662,12 +900,11 @@
       map.removeLayer(searchMarker);
       searchMarker = null;
     }
+    lastPinMeta = null;
     setPinnedLayer(null);
     info.update();
     map.closePopup();
-    const u = new URL(window.location.href);
-    u.search = "";
-    window.history.replaceState(null, "", u.toString());
+    syncUrlState({ clearLocation: true });
     addrInput.focus();
   });
 
@@ -685,7 +922,6 @@
   searchBtn.addEventListener("click", submitSearch);
 
   async function geocodeAddress(query, magicKey) {
-    // 1. Primary: ArcGIS World Geocoder
     try {
       const params = new URLSearchParams({
         SingleLine: query,
@@ -703,7 +939,6 @@
         const data = await r.json();
         const cands = data.candidates || [];
         if (cands.length > 0) {
-          // Prefer a high-scoring Brazoria County match when multiple exist
           const brazoriaMatch = cands.find(function (c) {
             return c.score >= 85 && c.attributes && c.attributes.Subregion === "Brazoria County";
           });
@@ -716,9 +951,8 @@
           };
         }
       }
-    } catch (_) { /* fall through to Nominatim */ }
+    } catch (_) {}
 
-    // 2. Fallback: OpenStreetMap Nominatim
     const nomParams = new URLSearchParams({
       q: /tx|texas/i.test(query) ? query : query + ", Brazoria County, TX",
       format: "jsonv2",
@@ -755,22 +989,19 @@
 
     map.setView([lat, lng], Math.max(map.getZoom(), 15), { animate: true });
 
-    const popupOpts = {
-      maxWidth: 360,
-      autoPanPaddingTopLeft: L.point(16, 125),
-      autoPanPaddingBottomRight: L.point(16, 24),
-    };
-
     if (match) {
       setPinnedLayer(match.layer);
       info.update(match.feature.properties);
-      const html = buildPopup(match.feature.properties, {
+      lastPinMeta = {
+        props: match.feature.properties,
         address: label,
         lat: lat,
         lng: lng,
-      });
-      searchMarker.bindPopup(html, popupOpts).openPopup();
+      };
+      const html = buildPopup(match.feature.properties, lastPinMeta);
+      searchMarker.bindPopup(html, POPUP_OPTS).openPopup();
     } else {
+      lastPinMeta = null;
       setPinnedLayer(null);
       info.update();
       const countyNote = (countyHint && countyHint !== "Brazoria County")
@@ -783,20 +1014,11 @@
         countyNote +
         'Only Brazoria County tax jurisdictions are mapped here. Cross-county cities (Pearland, Friendswood, Manvel) have different tax rates outside the county line.' +
         '</div>';
-      searchMarker.bindPopup(outsideHtml, {
-        maxWidth: 320,
-        autoPanPaddingTopLeft: L.point(16, 125),
-        autoPanPaddingBottomRight: L.point(16, 24),
-      }).openPopup();
+      searchMarker.bindPopup(outsideHtml, POPUP_OPTS).openPopup();
     }
 
     if (updateUrl) {
-      const u = new URL(window.location.href);
-      u.search = "";
-      u.searchParams.set("lat", Number(lat).toFixed(5));
-      u.searchParams.set("lng", Number(lng).toFixed(5));
-      if (label) u.searchParams.set("addr", label);
-      window.history.replaceState(null, "", u.toString());
+      syncUrlState({ lat: lat, lng: lng, address: label });
     }
   }
 
@@ -825,8 +1047,7 @@
     }
   }
 
-  // Handle initial deep-link URL parameters (?lat=...&lng=...&addr=... or ?zone=Z0001)
-  const initParams = new URLSearchParams(window.location.search);
+  // Initial deep-link handling (?lat=...&lng=...&addr=... or ?zone=Z0001, plus ?layer=...)
   const initLat = parseFloat(initParams.get("lat"));
   const initLng = parseFloat(initParams.get("lng"));
   const initAddr = initParams.get("addr") || "";
