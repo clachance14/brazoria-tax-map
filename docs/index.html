@@ -277,24 +277,19 @@
   /* Popups */
   .leaflet-popup-content { max-width: 390px; min-width: 290px; font-size: 12px; line-height: 1.35; margin: 12px 14px; }
   .leaflet-popup-content h3 {
-    margin: 0 0 3px 0; padding-right: 14px; font-size: 14px; color: #111827;
+    margin: 0 0 3px 0; padding-right: 18px; font-size: 14px; color: #111827;
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
   .popup-addr {
     background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
-    padding: 5px 8px; padding-right: 16px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
+    padding: 5px 8px; padding-right: 18px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
     margin-bottom: 7px; line-height: 1.35;
   }
   .popup-outside {
     background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
     padding: 7px 9px; border-radius: 5px; font-size: 12px; line-height: 1.4;
   }
-  .popup-sub-row {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 6px; margin-bottom: 7px;
-  }
-  .leaflet-popup-content .subtitle { color: #555; margin: 0; font-size: 11px; }
-  .compare-toggle-btn { display: none; }
+  .leaflet-popup-content .subtitle { color: #555; margin: 0 0 7px 0; font-size: 11px; display: block; }
   .leaflet-popup-content table { border-collapse: collapse; width: 100%; }
   .leaflet-popup-content th, .leaflet-popup-content td {
     padding: 3px 4px; border-bottom: 1px solid #eee; vertical-align: top; text-align: left;
@@ -317,6 +312,8 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .popup-note { font-size: 10.5px; color: #6b7280; }
+  .popup-action-btns { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .compare-toggle-btn { display: none; }
   .share-link-btn {
     background: #f3f4f6; border: 1px solid #d1d5db; color: #374151;
     border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 500;
@@ -329,7 +326,12 @@
       top: 8px; left: 8px; right: 8px; width: auto;
       padding: 6px 8px; border-radius: 9px;
     }
-    .leaflet-top.leaflet-right { top: 56px; }
+    .leaflet-top.leaflet-right {
+      top: auto; bottom: 24px; right: auto; left: 10px;
+    }
+    .leaflet-top.leaflet-right .leaflet-control {
+      margin: 0;
+    }
     .search-bar-row { gap: 5px; }
     .search-form { gap: 5px; }
     #addr-input { font-size: 16px; height: 34px; padding: 0 8px 0 27px; }
@@ -349,46 +351,59 @@
     /* Mobile Zone Details Popup: compact 2026-27 view by default + inline Compare toggle */
     .leaflet-popup-content {
       min-width: 0;
-      max-width: calc(100vw - 36px);
+      max-width: min(340px, calc(100vw - 44px));
       font-size: 11.5px;
-      margin: 10px 12px;
+      margin: 10px 11px;
     }
-    .popup-table-wrap {
-      width: min(282px, calc(100vw - 52px));
+    .popup-zone {
+      width: min(286px, calc(100vw - 52px));
     }
-    .popup-table-wrap.show-compare {
-      width: min(344px, calc(100vw - 38px));
+    .popup-zone.show-compare {
+      width: min(328px, calc(100vw - 46px));
     }
-    .popup-sub-row {
-      flex-wrap: wrap;
-      gap: 5px;
+    .popup-zone:not(.show-compare) .col-compare {
+      display: none;
+    }
+    .popup-zone:not(.show-compare) td.col-2026 {
+      font-weight: 600; color: #111827;
+    }
+    .popup-zone.show-compare th,
+    .popup-zone.show-compare td {
+      padding: 3px 3px;
+    }
+    .popup-zone.show-compare th.num,
+    .popup-zone.show-compare td.num {
+      font-size: 10.8px;
+    }
+    .popup-actions {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .popup-action-btns {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
     }
     .compare-toggle-btn {
-      display: inline-flex; align-items: center; gap: 3px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
       background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;
-      border-radius: 999px; padding: 2px 8px;
-      font-size: 10.5px; font-weight: 600; line-height: 1.4;
+      border-radius: 5px; padding: 4px 8px;
+      font-size: 11px; font-weight: 600; line-height: 1.25;
       cursor: pointer; white-space: nowrap;
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     .compare-toggle-btn:hover { background: #dbeafe; }
     .compare-toggle-btn[aria-expanded="true"] {
-      background: #f1f5f9; border-color: #cbd5e1; color: #334155;
+      background: #e2e8f0; border-color: #cbd5e1; color: #1e293b;
     }
     .compare-toggle-btn .cmp-chev { font-size: 9.5px; line-height: 1; }
-    .popup-table-wrap:not(.show-compare) .col-compare {
-      display: none;
-    }
-    .popup-table-wrap:not(.show-compare) td.col-2026 {
-      font-weight: 600; color: #111827;
-    }
-    .popup-table-wrap.show-compare th,
-    .popup-table-wrap.show-compare td {
-      padding: 3px 3px;
-    }
-    .popup-table-wrap.show-compare th.num,
-    .popup-table-wrap.show-compare td.num {
+    .share-link-btn {
+      padding: 4px 8px;
       font-size: 11px;
+      line-height: 1.25;
+      border-radius: 5px;
     }
   }
 </style>
@@ -549,12 +564,16 @@
   let mobileShowComparison = false;
 
   const topPanelEl = document.getElementById("top-panel");
+  const searchWrapEl = topPanelEl.querySelector(".search-wrap");
+  const panelDrawerEl = document.getElementById("panel-drawer");
+  const panelDrawerInnerEl = panelDrawerEl.querySelector(".panel-drawer-inner");
   const panelToggleBtn = document.getElementById("panel-toggle-btn");
   const activeLayerBadgeEl = document.getElementById("active-layer-badge");
 
   // Prevent map clicks/drags/zooms when interacting with top panel controls
   L.DomEvent.disableClickPropagation(topPanelEl);
   L.DomEvent.disableScrollPropagation(topPanelEl);
+  topPanelEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
 
   const SEARCH_EXTENT = "-96.12,28.80,-95.05,29.65";
   const ESRI_BASE = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer";
@@ -614,13 +633,14 @@
 
   // Legend control (bottom-right, collapsible to pill)
   const RATE_PILL_GRAD = "linear-gradient(90deg, #ffffcc 0%, #fed976 28%, #fd8d3c 56%, #e31a1c 82%, #b10026 100%)";
-  const DIFF_PILL_GRAD = "linear-gradient(90deg, #15803d 0%, #4ade80 26%, #f3f4f6 50%, #fb923c 74%, #dc2626 100%)";
+  const DIFF_PILL_GRAD = "linear-gradient(90deg, #15803d 0%, #4ade80 26%, #ffffff 50%, #fb923c 74%, #dc2626 100%)";
 
   const legend = L.control({ position: "bottomright" });
   legend.onAdd = function () {
     this._div = L.DomUtil.create("div", "legend");
     L.DomEvent.disableClickPropagation(this._div);
     L.DomEvent.disableScrollPropagation(this._div);
+    this._div.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
     this._div.addEventListener("click", function (e) {
       e.stopPropagation();
       if (e.target.closest(".legend-pill-btn")) {
@@ -782,16 +802,11 @@
       (opts && opts.lat != null) ? opts : { zoneId: p.zone_id }
     );
 
-    return addrBanner +
+    return '<div class="popup-zone' + (cmpOpen ? " show-compare" : "") + '">' +
+      addrBanner +
       '<h3><span>Zone ' + esc(p.zone_id) + '</span>' + deltaBadgeHtml(p.delta) + '</h3>' +
-      '<div class="popup-sub-row">' +
       '<span class="subtitle">' + esc(p.entity_count) + ' taxing entities &middot; ' +
       esc(fmt(p.area_acres)) + ' acres</span>' +
-      '<button type="button" class="compare-toggle-btn" aria-expanded="' + (cmpOpen ? "true" : "false") + '">' +
-      cmpBtnLabel +
-      '</button>' +
-      '</div>' +
-      '<div class="popup-table-wrap' + (cmpOpen ? " show-compare" : "") + '">' +
       '<table><thead><tr>' +
       '<th>Entity</th>' +
       '<th class="num col-compare">2025</th>' +
@@ -804,10 +819,15 @@
       '<td class="num col-2026">$' + Number(p.rate_2026).toFixed(4) + '</td>' +
       '<td class="' + totDeltaCls + ' col-compare">' + esc(fmtSigned(p.delta, 4)) + '</td></tr>' +
       '</tbody></table>' +
-      '</div>' +
       '<div class="popup-actions">' +
       '<span class="popup-note">2026–27 = 2026 roll (due Jan 2027)</span>' +
+      '<div class="popup-action-btns">' +
+      '<button type="button" class="compare-toggle-btn" aria-expanded="' + (cmpOpen ? "true" : "false") + '">' +
+      cmpBtnLabel +
+      '</button>' +
       '<button type="button" class="share-link-btn" data-share-url="' + esc(shareUrl) + '">Copy share link</button>' +
+      '</div>' +
+      '</div>' +
       '</div>';
   }
 
@@ -817,10 +837,9 @@
       e.preventDefault();
       e.stopPropagation();
       mobileShowComparison = !mobileShowComparison;
-      const popupContent = cmpBtn.closest(".leaflet-popup-content");
-      if (popupContent) {
-        const wrap = popupContent.querySelector(".popup-table-wrap");
-        if (wrap) wrap.classList.toggle("show-compare", mobileShowComparison);
+      const popupZone = cmpBtn.closest(".popup-zone");
+      if (popupZone) {
+        popupZone.classList.toggle("show-compare", mobileShowComparison);
       }
       cmpBtn.setAttribute("aria-expanded", mobileShowComparison ? "true" : "false");
       cmpBtn.innerHTML = mobileShowComparison
@@ -942,9 +961,23 @@
   function syncPopupPanPadding() {
     const mobile = mobileMq.matches;
     const leftPad = mobile ? 10 : 16;
-    const topPad = panelCollapsed ? 64 : 206;
-    const bottomPad = legendCollapsed ? 48 : (mobile ? 185 : 24);
-    POPUP_OPTS.maxWidth = Math.min(395, Math.max(265, window.innerWidth - 32));
+    let panelHeight = topPanelEl ? topPanelEl.offsetHeight : (panelCollapsed ? 48 : 190);
+    if (searchWrapEl) {
+      const padY = mobile ? 14 : 20;
+      const collapsedHeight = searchWrapEl.offsetHeight + padY;
+      if (panelCollapsed) {
+        panelHeight = Math.min(panelHeight || collapsedHeight, collapsedHeight);
+      } else if (panelDrawerInnerEl) {
+        const expandedHeight = collapsedHeight + 9 + panelDrawerInnerEl.scrollHeight;
+        panelHeight = Math.max(panelHeight || 0, expandedHeight);
+      }
+    }
+    const topPad = panelHeight + 16;
+    const legendHeight = (legend && legend._div) ? legend._div.offsetHeight : (legendCollapsed ? 32 : 170);
+    const bottomPad = mobile ? Math.max(48, legendHeight + 16) : 24;
+    POPUP_OPTS.maxWidth = mobile
+      ? Math.min(340, Math.max(260, window.innerWidth - 28))
+      : 395;
     POPUP_OPTS.autoPanPaddingTopLeft = L.point(leftPad, topPad);
     POPUP_OPTS.autoPanPaddingBottomRight = L.point(leftPad, bottomPad);
     if (geojsonLayer) {
@@ -964,6 +997,8 @@
       sp.options.autoPanPaddingBottomRight = POPUP_OPTS.autoPanPaddingBottomRight;
     }
   }
+
+  panelDrawerEl.addEventListener("transitionend", syncPopupPanPadding);
 
   function setPanelCollapsed(collapsed) {
     panelCollapsed = Boolean(collapsed);
@@ -1420,8 +1455,9 @@
         lat: lat,
         lng: lng,
       };
-      const html = buildPopup(match.feature.properties, lastPinMeta);
-      searchMarker.bindPopup(html, POPUP_OPTS).openPopup();
+      searchMarker.bindPopup(function () {
+        return buildPopup(lastPinMeta.props, lastPinMeta);
+      }, POPUP_OPTS).openPopup();
     } else {
       lastPinMeta = null;
       setPinnedLayer(null);
