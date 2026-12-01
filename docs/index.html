@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brazoria County 2025 Property Tax Rate Map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Interactive 2025 property tax rate heat map and address lookup for all 511 taxing-entity overlay zones in Brazoria County, Texas.">
+<meta property="og:title" content="Brazoria County 2025 Property Tax Rate Map">
+<meta property="og:description" content="Search any Brazoria County address or click the map to see the itemized 2025 property tax rate across county, ISD, city, MUD, drainage, college, and ESD jurisdictions.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1f2937;
+  }
+  #map { position: absolute; inset: 0; background: #e5e7eb; }
+
+  /* Top header + address search panel */
+  .top-panel {
+    position: absolute; top: 12px; left: 12px;
+    z-index: 1000; width: min(460px, calc(100vw - 68px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+    padding: 10px 12px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  }
+  .top-panel h1 {
+    margin: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: #111827;
+  }
+  .top-panel .sub {
+    display: block; font-weight: 400; font-size: 11px; color: #555; margin-top: 2px; line-height: 1.35;
+  }
+
+  .search-wrap { position: relative; margin-top: 8px; }
+  .search-form {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .search-input-box {
+    position: relative; flex: 1; display: flex; align-items: center;
+  }
+  .search-icon {
+    position: absolute; left: 9px; width: 14px; height: 14px; color: #6b7280; pointer-events: none;
+  }
+  #addr-input {
+    width: 100%; height: 34px; padding: 0 28px 0 30px;
+    border: 1px solid #cbd5e1; border-radius: 6px;
+    font-size: 13px; color: #111827; background: #fff;
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  #addr-input:focus {
+    border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+  }
+  /* Hide native webkit search cancel so our custom clear button handles pin reset */
+  #addr-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+  .clear-btn {
+    position: absolute; right: 5px; width: 22px; height: 22px;
+    border: none; background: transparent; color: #6b7280;
+    font-size: 16px; line-height: 1; cursor: pointer; border-radius: 4px;
+    display: none; align-items: center; justify-content: center; padding: 0;
+  }
+  .clear-btn:hover { background: #f3f4f6; color: #111827; }
+  .clear-btn.visible { display: flex; }
+
+  .search-btn {
+    height: 34px; padding: 0 12px; border: none; border-radius: 6px;
+    background: #1d4ed8; color: #fff; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background 0.15s;
+  }
+  .search-btn:hover { background: #1e40af; }
+  .search-btn:disabled { background: #93c5fd; cursor: default; }
+
+  .suggestions {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    margin: 0; padding: 4px 0; list-style: none;
+    background: #fff; border: 1px solid #d1d5db; border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+    max-height: 230px; overflow-y: auto; z-index: 1100; display: none;
+  }
+  .suggestions.open { display: block; }
+  .suggestions li {
+    padding: 7px 11px; font-size: 12.5px; color: #1f2937; cursor: pointer;
+    line-height: 1.35; border-bottom: 1px solid #f3f4f6;
+  }
+  .suggestions li:last-child { border-bottom: none; }
+  .suggestions li:hover, .suggestions li.active {
+    background: #eff6ff; color: #1d4ed8;
+  }
+
+  .search-status {
+    margin-top: 5px; font-size: 11.5px; color: #b91c1c; display: none;
+  }
+  .search-status.visible { display: block; }
+
+  /* Loading banner */
+  .loading-pill {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 1000; background: rgba(17, 24, 39, 0.88); color: #fff;
+    padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 9px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+  .loading-pill.hidden { display: none; }
+  .spinner {
+    width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Legend & hover info controls */
+  .legend {
+    background: rgba(255,255,255,0.95); padding: 10px 13px; border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2); font-size: 12px; line-height: 1.5;
+  }
+  .legend h4 { margin: 0 0 5px 0; font-size: 12.5px; }
+  .legend .row { display: flex; align-items: center; }
+  .legend .swatch { width: 17px; height: 13px; margin-right: 8px; border: 1px solid #888; flex-shrink: 0; }
+
+  .hover-info {
+    background: rgba(255,255,255,0.95); padding: 7px 11px; border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18); font-size: 12px;
+    min-width: 200px; max-width: min(340px, 60vw);
+  }
+  .hover-info .rate { font-size: 16px; font-weight: 700; color: #111827; }
+
+  /* Popups */
+  .leaflet-popup-content { max-width: 340px; min-width: 250px; font-size: 12px; line-height: 1.35; margin: 12px 14px; }
+  .leaflet-popup-content h3 { margin: 0 0 3px 0; font-size: 14px; color: #111827; }
+  .popup-addr {
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+    padding: 5px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
+    margin-bottom: 7px; line-height: 1.35;
+  }
+  .popup-outside {
+    background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+    padding: 7px 9px; border-radius: 5px; font-size: 12px; line-height: 1.4;
+  }
+  .leaflet-popup-content .subtitle { color: #555; margin-bottom: 7px; font-size: 11px; }
+  .leaflet-popup-content table { border-collapse: collapse; width: 100%; }
+  .leaflet-popup-content td { padding: 3px 5px; border-bottom: 1px solid #eee; vertical-align: top; }
+  .leaflet-popup-content td.rate { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .leaflet-popup-content tr.total td {
+    font-weight: 700; border-top: 2px solid #333; border-bottom: none; padding-top: 5px;
+  }
+  .leaflet-popup-content .code { color: #888; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10.5px; }
+  .popup-actions {
+    margin-top: 8px; padding-top: 6px; border-top: 1px solid #e5e7eb;
+    display: flex; justify-content: flex-end;
+  }
+  .share-link-btn {
+    background: #f3f4f6; border: 1px solid #d1d5db; color: #374151;
+    border-radius: 4px; padding: 3px 8px; font-size: 11px; font-weight: 500;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .share-link-btn:hover { background: #e5e7eb; color: #111827; }
+
+  @media (max-width: 600px) {
+    .top-panel { top: 8px; left: 8px; width: calc(100vw - 58px); padding: 8px 10px; }
+    .top-panel h1 { font-size: 13px; }
+    .top-panel .sub { display: none; }
+    .search-wrap { margin-top: 6px; }
+    .hover-info { display: none; }
+    .legend { padding: 7px 9px; font-size: 11px; line-height: 1.35; }
+    .legend h4 { font-size: 11.5px; margin-bottom: 3px; }
+    .legend .swatch { width: 13px; height: 10px; margin-right: 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="top-panel">
+  <h1>Brazoria County — 2025 Property Tax Rate Map</h1>
+  <span class="sub">Brazoria County parcels only. Cross-county cities (Pearland, Friendswood, Manvel) are clipped at the county line — neighboring-county parcels pay a different rate.</span>
+  <div class="search-wrap">
+    <form class="search-form" id="search-form" role="search">
+      <div class="search-input-box">
+        <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/>
+        </svg>
+        <input id="addr-input" type="search" placeholder="Search address (e.g. 111 E Locust St, Angleton)…" autocomplete="off" aria-label="Search Brazoria County address">
+        <button type="button" class="clear-btn" id="clear-btn" title="Clear search" aria-label="Clear search">&times;</button>
+      </div>
+      <button type="submit" class="search-btn" id="search-btn">Search</button>
+    </form>
+    <ul class="suggestions" id="suggestions" role="listbox"></ul>
+    <div class="search-status" id="search-status"></div>
+  </div>
+</div>
+
+<div class="loading-pill" id="loading-pill">
+  <div class="spinner" id="loading-spinner"></div>
+  <span id="loading-text">Loading 511 tax zones…</span>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  "use strict";
+
+  // Escape all data-derived strings before touching innerHTML.
+  function esc(v) {
+    return String(v == null ? "" : v)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  const fmt = (n) => Number(n).toLocaleString();
+
+  const BREAKS = [0.50, 1.00, 1.50, 2.00, 2.50, 3.00, 3.50];
+  const COLORS = ["#ffffcc","#ffeda0","#fed976","#feb24c","#fd8d3c","#fc4e2a","#e31a1c","#b10026"];
+  function colorForRate(r) {
+    for (let i = 0; i < BREAKS.length; i++) if (r < BREAKS[i]) return COLORS[i];
+    return COLORS[COLORS.length - 1];
+  }
+  function styleZone(feature) {
+    return {
+      fillColor: colorForRate(feature.properties.total_rate),
+      weight: 0.4, color: "#666", fillOpacity: 0.72,
+    };
+  }
+
+  // Brazoria County search bounding box (lonMin, latMin, lonMax, latMax)
+  const SEARCH_EXTENT = "-96.12,28.80,-95.05,29.65";
+  const ESRI_BASE = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer";
+
+  const map = L.map("map", { preferCanvas: true, zoomControl: false }).setView([29.18, -95.48], 10);
+  L.control.zoom({ position: "topright" }).addTo(map);
+
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  }).addTo(map);
+
+  // Hover info control (bottom-left)
+  const info = L.control({ position: "bottomleft" });
+  info.onAdd = function () {
+    this._div = L.DomUtil.create("div", "hover-info");
+    this.update();
+    return this._div;
+  };
+  info.update = function (p) {
+    if (!p) {
+      this._div.innerHTML = '<div style="color:#666">Hover for rate &middot; click or search address for breakdown</div>';
+      return;
+    }
+    this._div.innerHTML =
+      '<div class="rate">$' + Number(p.total_rate).toFixed(4) + ' / $100</div>' +
+      '<div style="color:#555">Zone ' + esc(p.zone_id) + ' &middot; ' + esc(p.entity_count) + ' entities &middot; ' +
+      esc(fmt(p.area_acres)) + ' acres</div>' +
+      '<div style="font-size:11px;color:#777;margin-top:4px">' + esc(p.entity_names) + '</div>';
+  };
+  info.addTo(map);
+
+  // Legend control (bottom-right)
+  const legend = L.control({ position: "bottomright" });
+  legend.onAdd = function () {
+    this._div = L.DomUtil.create("div", "legend");
+    this.render("0.3195", "3.7840");
+    return this._div;
+  };
+  legend.render = function (rateMin, rateMax) {
+    const labels = [
+      ["< $0.50", COLORS[0]],
+      ["$0.50 – $1.00", COLORS[1]],
+      ["$1.00 – $1.50", COLORS[2]],
+      ["$1.50 – $2.00", COLORS[3]],
+      ["$2.00 – $2.50", COLORS[4]],
+      ["$2.50 – $3.00", COLORS[5]],
+      ["$3.00 – $3.50", COLORS[6]],
+      ["≥ $3.50", COLORS[7]],
+    ];
+    let html = "<h4>Total tax rate per $100</h4>";
+    for (const [lbl, c] of labels) {
+      html += '<div class="row"><div class="swatch" style="background:' +
+        esc(c) + '"></div>' + esc(lbl) + '</div>';
+    }
+    html += '<div style="margin-top:6px;color:#666;font-size:11px">Source: BCAD 2025 adopted rates<br>' +
+      'Data range: $' + esc(rateMin) + ' – $' + esc(rateMax) + '</div>';
+    this._div.innerHTML = html;
+  };
+  legend.addTo(map);
+
+  // Build HTML popup content for a zone (and optional searched address header)
+  function buildShareUrl(opts) {
+    const u = new URL(window.location.href);
+    u.search = "";
+    if (opts && opts.lat != null && opts.lng != null) {
+      u.searchParams.set("lat", Number(opts.lat).toFixed(5));
+      u.searchParams.set("lng", Number(opts.lng).toFixed(5));
+      if (opts.address) u.searchParams.set("addr", opts.address);
+    } else if (opts && opts.zoneId) {
+      u.searchParams.set("zone", opts.zoneId);
+    }
+    return u.toString();
+  }
+
+  function buildPopup(p, opts) {
+    const addrBanner = (opts && opts.address)
+      ? '<div class="popup-addr">' + esc(opts.address) + '</div>'
+      : '';
+    const rows = p.breakdown.map(function (b) {
+      return '<tr><td>' + esc(b.name) +
+        '<div class="code">' + esc(b.code) + '</div></td>' +
+        '<td class="rate">$' + Number(b.rate).toFixed(6) + '</td></tr>';
+    }).join("");
+    const shareUrl = buildShareUrl(
+      (opts && opts.lat != null) ? opts : { zoneId: p.zone_id }
+    );
+    return addrBanner +
+      '<h3>Zone ' + esc(p.zone_id) + '</h3>' +
+      '<div class="subtitle">' + esc(p.entity_count) + ' taxing entities &middot; ' +
+      esc(fmt(p.area_acres)) + ' acres</div>' +
+      '<table><thead><tr><td><strong>Entity</strong></td>' +
+      '<td class="rate"><strong>Rate /$100</strong></td></tr></thead><tbody>' +
+      rows +
+      '<tr class="total"><td>TOTAL EFFECTIVE RATE</td>' +
+      '<td class="rate">$' + Number(p.total_rate).toFixed(6) + '</td></tr>' +
+      '</tbody></table>' +
+      '<div class="popup-actions">' +
+      '<button type="button" class="share-link-btn" data-share-url="' + esc(shareUrl) + '">Copy share link</button>' +
+      '</div>';
+  }
+
+  // Handle "Copy share link" clicks inside any Leaflet popup
+  document.addEventListener("click", function (e) {
+    const btn = e.target.closest(".share-link-btn");
+    if (!btn) return;
+    const url = btn.getAttribute("data-share-url");
+    if (!url) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        btn.textContent = "Copied!";
+        setTimeout(function () { btn.textContent = "Copy share link"; }, 1800);
+      }).catch(function () {
+        window.prompt("Copy link:", url);
+      });
+    } else {
+      window.prompt("Copy link:", url);
+    }
+  });
+
+  // Geometry helpers for fast exact point-in-polygon lookup
+  function computeBBox(coords, box) {
+    if (typeof coords[0] === "number") {
+      const x = coords[0], y = coords[1];
+      if (x < box[0]) box[0] = x;
+      if (y < box[1]) box[1] = y;
+      if (x > box[2]) box[2] = x;
+      if (y > box[3]) box[3] = y;
+      return;
+    }
+    for (let i = 0; i < coords.length; i++) computeBBox(coords[i], box);
+  }
+
+  function pointInRing(lng, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      const intersect = ((yi > lat) !== (yj > lat)) &&
+        (lng < ((xj - xi) * (lat - yi)) / ((yj - yi) || 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function pointInPolygonRings(lng, lat, rings) {
+    if (!rings.length || !pointInRing(lng, lat, rings[0])) return false;
+    for (let k = 1; k < rings.length; k++) {
+      if (pointInRing(lng, lat, rings[k])) return false; // inside an interior hole
+    }
+    return true;
+  }
+
+  function pointInGeometry(lng, lat, geom) {
+    if (geom.type === "Polygon") {
+      return pointInPolygonRings(lng, lat, geom.coordinates);
+    }
+    if (geom.type === "MultiPolygon") {
+      for (let i = 0; i < geom.coordinates.length; i++) {
+        if (pointInPolygonRings(lng, lat, geom.coordinates[i])) return true;
+      }
+    }
+    return false;
+  }
+
+  // State populated when zones.json finishes loading
+  let geojsonLayer = null;
+  const indexedFeatures = []; // { feature, layer, bbox }
+  const layersByZoneId = new Map();
+  let pinnedLayer = null;
+  let searchMarker = null;
+
+  function setPinnedLayer(lyr) {
+    if (pinnedLayer && geojsonLayer) {
+      geojsonLayer.resetStyle(pinnedLayer);
+    }
+    pinnedLayer = lyr;
+    if (pinnedLayer) {
+      pinnedLayer.setStyle({ weight: 2.5, color: "#1d4ed8", fillOpacity: 0.84 });
+      pinnedLayer.bringToFront();
+    }
+  }
+
+  function findZoneAt(lat, lng) {
+    for (let i = 0; i < indexedFeatures.length; i++) {
+      const item = indexedFeatures[i];
+      const b = item.bbox;
+      if (lng < b[0] || lat < b[1] || lng > b[2] || lat > b[3]) continue;
+      if (pointInGeometry(lng, lat, item.feature.geometry)) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  // Load zones.json asynchronously
+  const loadingPill = document.getElementById("loading-pill");
+  const loadingText = document.getElementById("loading-text");
+  const loadingSpinner = document.getElementById("loading-spinner");
+
+  const zonesReady = fetch("./zones.json")
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function (bundle) {
+      const entities = bundle.entities || {};
+      const fc = bundle.zones;
+
+      // Hydrate compact feature properties in memory
+      for (let i = 0; i < fc.features.length; i++) {
+        const f = fc.features[i];
+        const p = f.properties;
+        const codes = p.c.split("|");
+        const breakdown = codes.map(function (code) {
+          const info = entities[code] || { name: code, rate: 0 };
+          return { code: code, name: info.name, rate: info.rate };
+        });
+        f.properties = {
+          zone_id: p.id,
+          total_rate: p.r,
+          area_acres: p.a,
+          entity_codes: p.c,
+          entity_count: codes.length,
+          entity_names: breakdown.map(function (b) { return b.name; }).join(" + "),
+          breakdown: breakdown,
+        };
+      }
+
+      if (bundle.meta) {
+        legend.render(
+          Number(bundle.meta.rate_min).toFixed(4),
+          Number(bundle.meta.rate_max).toFixed(4)
+        );
+      }
+
+      geojsonLayer = L.geoJSON(fc, {
+        style: styleZone,
+        onEachFeature: function (feature, lyr) {
+          const bbox = [Infinity, Infinity, -Infinity, -Infinity];
+          computeBBox(feature.geometry.coordinates, bbox);
+          indexedFeatures.push({ feature: feature, layer: lyr, bbox: bbox });
+          layersByZoneId.set(feature.properties.zone_id, lyr);
+
+          lyr.bindPopup(function () {
+            return buildPopup(feature.properties);
+          }, {
+            maxWidth: 360,
+            autoPanPaddingTopLeft: L.point(16, 125),
+            autoPanPaddingBottomRight: L.point(16, 24),
+          });
+
+          lyr.on({
+            mouseover: function (e) {
+              const l = e.target;
+              if (l !== pinnedLayer) {
+                l.setStyle({ weight: 2, color: "#222", fillOpacity: 0.85 });
+                l.bringToFront();
+                if (pinnedLayer) pinnedLayer.bringToFront();
+              }
+              info.update(l.feature.properties);
+            },
+            mouseout: function (e) {
+              const l = e.target;
+              if (l !== pinnedLayer) {
+                geojsonLayer.resetStyle(l);
+              }
+              info.update(pinnedLayer ? pinnedLayer.feature.properties : null);
+            },
+            click: function () {
+              const u = new URL(window.location.href);
+              u.search = "";
+              u.searchParams.set("zone", feature.properties.zone_id);
+              window.history.replaceState(null, "", u.toString());
+            }
+          });
+        },
+      }).addTo(map);
+
+      loadingPill.classList.add("hidden");
+
+      // Only fit county bounds if a deep link or search hasn't positioned the map
+      if (!hasInitialDeepLink) {
+        map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
+      }
+      return true;
+    })
+    .catch(function (err) {
+      console.error("Failed to load zones.json:", err);
+      loadingSpinner.style.display = "none";
+      loadingText.textContent = "Failed to load tax zones — refresh to retry.";
+      return false;
+    });
+
+  // Address search + typeahead logic
+  const searchForm = document.getElementById("search-form");
+  const addrInput = document.getElementById("addr-input");
+  const clearBtn = document.getElementById("clear-btn");
+  const searchBtn = document.getElementById("search-btn");
+  const suggestionsEl = document.getElementById("suggestions");
+  const statusEl = document.getElementById("search-status");
+
+  let currentSuggestions = [];
+  let activeSuggestionIdx = -1;
+  let suggestTimer = null;
+  let suggestAbort = null;
+
+  function setStatus(msg) {
+    if (!msg) {
+      statusEl.textContent = "";
+      statusEl.classList.remove("visible");
+    } else {
+      statusEl.textContent = msg;
+      statusEl.classList.add("visible");
+    }
+  }
+
+  function closeSuggestions() {
+    suggestionsEl.classList.remove("open");
+    suggestionsEl.innerHTML = "";
+    currentSuggestions = [];
+    activeSuggestionIdx = -1;
+  }
+
+  function renderSuggestions(items) {
+    currentSuggestions = items;
+    activeSuggestionIdx = -1;
+    if (!items.length) {
+      closeSuggestions();
+      return;
+    }
+    suggestionsEl.innerHTML = items.map(function (item, idx) {
+      return '<li role="option" data-idx="' + idx + '">' + esc(item.text) + '</li>';
+    }).join("");
+    suggestionsEl.classList.add("open");
+  }
+
+  function highlightSuggestion() {
+    const nodes = suggestionsEl.querySelectorAll("li");
+    nodes.forEach(function (li, idx) {
+      li.classList.toggle("active", idx === activeSuggestionIdx);
+    });
+  }
+
+  addrInput.addEventListener("input", function () {
+    const val = addrInput.value.trim();
+    clearBtn.classList.toggle("visible", val.length > 0);
+    setStatus("");
+
+    if (suggestTimer) clearTimeout(suggestTimer);
+    if (val.length < 3) {
+      closeSuggestions();
+      return;
+    }
+    suggestTimer = setTimeout(function () {
+      if (suggestAbort) suggestAbort.abort();
+      suggestAbort = new AbortController();
+      const params = new URLSearchParams({
+        text: val,
+        f: "json",
+        searchExtent: SEARCH_EXTENT,
+        location: "-95.48,29.18",
+        countryCode: "USA",
+        maxSuggestions: "5",
+      });
+      fetch(ESRI_BASE + "/suggest?" + params.toString(), { signal: suggestAbort.signal })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          const list = (data.suggestions || []).filter(function (s) { return !s.isCollection; });
+          renderSuggestions(list);
+        })
+        .catch(function () { /* ignore aborted/offline suggest */ });
+    }, 200);
+  });
+
+  addrInput.addEventListener("keydown", function (e) {
+    if (!currentSuggestions.length) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      activeSuggestionIdx = (activeSuggestionIdx + 1) % currentSuggestions.length;
+      highlightSuggestion();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      activeSuggestionIdx = (activeSuggestionIdx - 1 + currentSuggestions.length) % currentSuggestions.length;
+      highlightSuggestion();
+    } else if (e.key === "Escape") {
+      closeSuggestions();
+    } else if (e.key === "Enter" && activeSuggestionIdx >= 0) {
+      e.preventDefault();
+      const chosen = currentSuggestions[activeSuggestionIdx];
+      closeSuggestions();
+      addrInput.value = chosen.text.replace(/, USA$/, "");
+      clearBtn.classList.add("visible");
+      runGeocode(chosen.text, chosen.magicKey);
+    }
+  });
+
+  function selectSuggestionByIndex(idx) {
+    const chosen = currentSuggestions[idx];
+    closeSuggestions();
+    if (chosen) {
+      addrInput.value = chosen.text.replace(/, USA$/, "");
+      clearBtn.classList.add("visible");
+      runGeocode(chosen.text, chosen.magicKey);
+    }
+  }
+
+  suggestionsEl.addEventListener("mousedown", function (e) {
+    const li = e.target.closest("li[data-idx]");
+    if (!li) return;
+    e.preventDefault();
+    selectSuggestionByIndex(Number(li.getAttribute("data-idx")));
+  });
+
+  suggestionsEl.addEventListener("click", function (e) {
+    const li = e.target.closest("li[data-idx]");
+    if (!li) return;
+    e.preventDefault();
+    selectSuggestionByIndex(Number(li.getAttribute("data-idx")));
+  });
+
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".search-wrap")) closeSuggestions();
+  });
+
+  clearBtn.addEventListener("click", function () {
+    if (suggestTimer) clearTimeout(suggestTimer);
+    if (suggestAbort) suggestAbort.abort();
+    addrInput.value = "";
+    clearBtn.classList.remove("visible");
+    setStatus("");
+    closeSuggestions();
+    if (searchMarker) {
+      map.removeLayer(searchMarker);
+      searchMarker = null;
+    }
+    setPinnedLayer(null);
+    info.update();
+    map.closePopup();
+    const u = new URL(window.location.href);
+    u.search = "";
+    window.history.replaceState(null, "", u.toString());
+    addrInput.focus();
+  });
+
+  function submitSearch(e) {
+    if (e) e.preventDefault();
+    const q = addrInput.value.trim();
+    if (!q || searchBtn.disabled) return;
+    if (suggestTimer) clearTimeout(suggestTimer);
+    if (suggestAbort) suggestAbort.abort();
+    closeSuggestions();
+    runGeocode(q, null);
+  }
+
+  searchForm.addEventListener("submit", submitSearch);
+  searchBtn.addEventListener("click", submitSearch);
+
+  async function geocodeAddress(query, magicKey) {
+    // 1. Primary: ArcGIS World Geocoder
+    try {
+      const params = new URLSearchParams({
+        SingleLine: query,
+        f: "json",
+        outSR: "4326",
+        searchExtent: SEARCH_EXTENT,
+        location: "-95.48,29.18",
+        countryCode: "USA",
+        maxLocations: "5",
+        outFields: "Match_addr,Addr_type,City,Subregion,Region",
+      });
+      if (magicKey) params.set("magicKey", magicKey);
+      const r = await fetch(ESRI_BASE + "/findAddressCandidates?" + params.toString());
+      if (r.ok) {
+        const data = await r.json();
+        const cands = data.candidates || [];
+        if (cands.length > 0) {
+          // Prefer a high-scoring Brazoria County match when multiple exist
+          const brazoriaMatch = cands.find(function (c) {
+            return c.score >= 85 && c.attributes && c.attributes.Subregion === "Brazoria County";
+          });
+          const best = brazoriaMatch || cands[0];
+          return {
+            lat: best.location.y,
+            lng: best.location.x,
+            address: (best.attributes && best.attributes.Match_addr) || best.address || query,
+            county: (best.attributes && best.attributes.Subregion) || "",
+          };
+        }
+      }
+    } catch (_) { /* fall through to Nominatim */ }
+
+    // 2. Fallback: OpenStreetMap Nominatim
+    const nomParams = new URLSearchParams({
+      q: /tx|texas/i.test(query) ? query : query + ", Brazoria County, TX",
+      format: "jsonv2",
+      countrycodes: "us",
+      viewbox: "-96.12,29.65,-95.05,28.80",
+      limit: "3",
+      addressdetails: "1",
+    });
+    const nr = await fetch("https://nominatim.openstreetmap.org/search?" + nomParams.toString());
+    if (nr.ok) {
+      const nlist = await nr.json();
+      if (nlist && nlist.length > 0) {
+        const top = nlist[0];
+        return {
+          lat: parseFloat(top.lat),
+          lng: parseFloat(top.lon),
+          address: top.display_name,
+          county: (top.address && top.address.county) || "",
+        };
+      }
+    }
+    return null;
+  }
+
+  async function placePinAndShowZone(lat, lng, label, countyHint, updateUrl) {
+    await zonesReady;
+    const match = findZoneAt(lat, lng);
+
+    if (searchMarker) {
+      searchMarker.setLatLng([lat, lng]);
+    } else {
+      searchMarker = L.marker([lat, lng]).addTo(map);
+    }
+
+    map.setView([lat, lng], Math.max(map.getZoom(), 15), { animate: true });
+
+    const popupOpts = {
+      maxWidth: 360,
+      autoPanPaddingTopLeft: L.point(16, 125),
+      autoPanPaddingBottomRight: L.point(16, 24),
+    };
+
+    if (match) {
+      setPinnedLayer(match.layer);
+      info.update(match.feature.properties);
+      const html = buildPopup(match.feature.properties, {
+        address: label,
+        lat: lat,
+        lng: lng,
+      });
+      searchMarker.bindPopup(html, popupOpts).openPopup();
+    } else {
+      setPinnedLayer(null);
+      info.update();
+      const countyNote = (countyHint && countyHint !== "Brazoria County")
+        ? "This location is in <strong>" + esc(countyHint) + "</strong>. "
+        : "";
+      const outsideHtml =
+        (label ? '<div class="popup-addr">' + esc(label) + '</div>' : '') +
+        '<div class="popup-outside">' +
+        '<strong>Outside Brazoria County Tax Zones</strong><br>' +
+        countyNote +
+        'Only Brazoria County tax jurisdictions are mapped here. Cross-county cities (Pearland, Friendswood, Manvel) have different tax rates outside the county line.' +
+        '</div>';
+      searchMarker.bindPopup(outsideHtml, {
+        maxWidth: 320,
+        autoPanPaddingTopLeft: L.point(16, 125),
+        autoPanPaddingBottomRight: L.point(16, 24),
+      }).openPopup();
+    }
+
+    if (updateUrl) {
+      const u = new URL(window.location.href);
+      u.search = "";
+      u.searchParams.set("lat", Number(lat).toFixed(5));
+      u.searchParams.set("lng", Number(lng).toFixed(5));
+      if (label) u.searchParams.set("addr", label);
+      window.history.replaceState(null, "", u.toString());
+    }
+  }
+
+  async function runGeocode(query, magicKey) {
+    if (suggestTimer) clearTimeout(suggestTimer);
+    if (suggestAbort) suggestAbort.abort();
+    closeSuggestions();
+    setStatus("");
+    searchBtn.disabled = true;
+    searchBtn.textContent = "…";
+    try {
+      const res = await geocodeAddress(query, magicKey);
+      if (!res) {
+        setStatus("Address not found. Try adding the city or ZIP code (e.g. Pearland, TX 77584).");
+        return;
+      }
+      addrInput.value = res.address;
+      clearBtn.classList.add("visible");
+      await placePinAndShowZone(res.lat, res.lng, res.address, res.county, true);
+    } catch (err) {
+      console.error("Geocode error:", err);
+      setStatus("Search is temporarily unavailable. Check your connection and try again.");
+    } finally {
+      searchBtn.disabled = false;
+      searchBtn.textContent = "Search";
+    }
+  }
+
+  // Handle initial deep-link URL parameters (?lat=...&lng=...&addr=... or ?zone=Z0001)
+  const initParams = new URLSearchParams(window.location.search);
+  const initLat = parseFloat(initParams.get("lat"));
+  const initLng = parseFloat(initParams.get("lng"));
+  const initAddr = initParams.get("addr") || "";
+  const initZone = initParams.get("zone") || "";
+  const hasInitialDeepLink = (!Number.isNaN(initLat) && !Number.isNaN(initLng)) || Boolean(initZone);
+
+  if (!Number.isNaN(initLat) && !Number.isNaN(initLng)) {
+    if (initAddr) {
+      addrInput.value = initAddr;
+      clearBtn.classList.add("visible");
+    }
+    map.setView([initLat, initLng], 15);
+    placePinAndShowZone(initLat, initLng, initAddr || (initLat.toFixed(5) + ", " + initLng.toFixed(5)), "", false);
+  } else if (initZone) {
+    zonesReady.then(function (ok) {
+      if (!ok) return;
+      const lyr = layersByZoneId.get(initZone.toUpperCase());
+      if (lyr) {
+        setPinnedLayer(lyr);
+        info.update(lyr.feature.properties);
+        const bounds = lyr.getBounds();
+        map.fitBounds(bounds, { maxZoom: 14, padding: [40, 40] });
+        lyr.openPopup(bounds.getCenter());
+      } else if (geojsonLayer) {
+        map.fitBounds(geojsonLayer.getBounds(), { padding: [20, 20] });
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

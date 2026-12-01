@@ -1,0 +1,31 @@
+BRAZORIA COUNTY TAXING ENTITIES 2025 EXEMPTION ALLOWANCES
+CODE OLD TAX ENTITY TAX ASSR-COL PHONE 2025 TAX RATE HS OV65 HS/OV65 DP HS/DP LOC OPT DV
+M49 Brazoria County MUD #49 " Will Not Collect
+M51 Brazoria County MUD #51 " 0.850000 "
+M53 Brazoria County MUD #53 " 1.350000 "
+M55 Brazoria County MUD #55 " 0.900000 "
+M56 Brazoria County MUD #56 " 0.900000 "
+M57 Brazoria County MUD #57 " 0.900000 "
+M61 Brazoria County MUD #61 " 0.620000 $5,000 $5,000 "
+M64 Brazoria County MUD #64 Utility Tax Service 713-688-3855 1.500000 "
+M66 Brazoria County MUD #66 David Patterson 281-482-0216 0.864000 $10,000 $10,000 "
+M67 Brazoria County MUD #67 Tax Tech Inc. 281-499-1223 Will Not Collect "
+M69 Brazoria County MUD #69 David Patterson 281-482-0216 0.900000 "
+M73 Brazoria County MUD #73 B & A LLC 713-900-2680 0.700000 "
+M76 Brazoria County MUD #76 Utility Tax Service 713-688-3855 Will Not Collect
+M81 Brazoria County MUD #81 David Patterson 281-482-0216 0.850000 "
+M82 Brazoria County MUD #82 " 1.500000 "
+M83 Brazoria County MUD #83 " 1.000000 "
+M87 Brazoria County MUD #87 Utility Tax Service 713-688-3855 0.720000 "
+M88 Brazoria County MUD #88 " 1.500000 "
+M89 Brazoria County MUD #89 David Patterson 281-482-0216 1.500000 "
+M92 Brazoria County MUD #92 Utility Tax Service 713-688-3855 1.200000 "
+M100 Sedona Lakes MUD #01 " 1.135000 $25,000 $25,000 "
+M101 Freeport MUD #1 David Patterson 281-482-0216 0.800000 "
+M105 Rancho Isabella MUD Utility Tax Service 713-688-3855 1.450000 "
+M509 Harris-Brazoria MUD # 509 David Patterson 281-482-0216 0.670000 $10,000 $10,000 "
+MPC1 Preservation Creek MUD #01 " 0.815000 "
+S12 Friendswood ISD Robyn Tilitzki 281-482-1267 1.030000 $140,000 $70,000 $210,000 $70,000 $210,000 "
+PMMD2 Pearland Municipal Management Dist No.2 Kristin Bulanek 979-864-1320 0.065980 $10,000 $10,000 *20% "
+W02 Brazoria CO Fresh Water Supply Dist No. 2 " 0.230782 "
+*5,000 Minimum ** N/A w/ OA or DP

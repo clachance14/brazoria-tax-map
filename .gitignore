@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+
+# Local backups and debug GIS scratch files
+backups/
+*.bak
+data/gis/_*
+
+# Large intermediate / legacy build outputs (web bundle lives in docs/)
+output/tax_zones.geojson
+output/heatmap.html
