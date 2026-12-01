@@ -19,21 +19,122 @@
   }
   #map { position: absolute; inset: 0; background: #e5e7eb; }
 
-  /* Top header + layer switcher + address search panel */
+  /* Top search + collapsible layers/controls panel */
   .top-panel {
     position: absolute; top: 12px; left: 12px;
-    z-index: 1000; width: min(475px, calc(100vw - 68px));
-    background: rgba(255, 255, 255, 0.96);
+    z-index: 1050; width: min(485px, calc(100vw - 68px));
+    background: rgba(255, 255, 255, 0.97);
     backdrop-filter: blur(6px);
-    padding: 10px 12px;
-    border-radius: 8px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+    padding: 9px 11px;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(15, 23, 42, 0.08);
   }
   .top-panel h1 {
     margin: 0; font-size: 14px; font-weight: 700; line-height: 1.3; color: #111827;
   }
   .top-panel .sub {
     display: block; font-weight: 400; font-size: 11px; color: #555; margin-top: 2px; line-height: 1.35;
+  }
+
+  .search-wrap { position: relative; }
+  .search-bar-row {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .search-form {
+    display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0;
+  }
+  .search-input-box {
+    position: relative; flex: 1; min-width: 0; display: flex; align-items: center;
+  }
+  .search-icon {
+    position: absolute; left: 9px; width: 14px; height: 14px; color: #6b7280; pointer-events: none;
+  }
+  #addr-input {
+    width: 100%; height: 34px; padding: 0 26px 0 29px;
+    border: 1px solid #cbd5e1; border-radius: 7px;
+    font-size: 13px; color: #111827; background: #fff;
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  #addr-input:focus {
+    border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+  }
+  #addr-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+  .clear-btn {
+    position: absolute; right: 4px; width: 22px; height: 22px;
+    border: none; background: transparent; color: #6b7280;
+    font-size: 16px; line-height: 1; cursor: pointer; border-radius: 4px;
+    display: none; align-items: center; justify-content: center; padding: 0;
+  }
+  .clear-btn:hover { background: #f3f4f6; color: #111827; }
+  .clear-btn.visible { display: flex; }
+
+  .search-btn {
+    height: 34px; padding: 0 11px; border: none; border-radius: 7px;
+    background: #1d4ed8; color: #fff; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: background 0.15s; flex-shrink: 0;
+  }
+  .search-btn:hover { background: #1e40af; }
+  .search-btn:disabled { background: #93c5fd; cursor: default; }
+
+  /* Compact Layers / controls drawer toggle button */
+  .panel-toggle-btn {
+    height: 34px; padding: 0 8px 0 9px;
+    border: 1px solid #cbd5e1; border-radius: 7px;
+    background: #f8fafc; color: #1e293b;
+    font-size: 12px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .panel-toggle-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+  .panel-toggle-btn[aria-expanded="true"] {
+    background: #eff6ff; border-color: #93c5fd; color: #1d4ed8;
+  }
+  .layers-icon { width: 14px; height: 14px; flex-shrink: 0; }
+  .layer-badge {
+    display: inline-block; padding: 1px 5px; border-radius: 4px;
+    font-size: 10.5px; font-weight: 700; line-height: 1.35;
+    background: #e2e8f0; color: #334155; font-variant-numeric: tabular-nums;
+  }
+  .panel-toggle-btn[aria-expanded="true"] .layer-badge {
+    background: #dbeafe; color: #1e40af;
+  }
+  .chevron-icon {
+    width: 12px; height: 12px; flex-shrink: 0;
+    transition: transform 0.18s ease;
+  }
+  .panel-toggle-btn[aria-expanded="true"] .chevron-icon {
+    transform: rotate(180deg);
+  }
+
+  /* Collapsible controls drawer below search bar */
+  .panel-drawer {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    margin-top: 9px;
+    transition: grid-template-rows 0.2s ease, opacity 0.16s ease, margin-top 0.2s ease, visibility 0s linear 0s;
+  }
+  .panel-drawer-inner {
+    overflow: hidden;
+    min-height: 0;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 8px;
+  }
+  .top-panel.collapsed .panel-drawer {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    margin-top: 0;
+    pointer-events: none;
+    transition: grid-template-rows 0.2s ease, opacity 0.16s ease, margin-top 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .top-panel.collapsed .panel-drawer-inner {
+    border-top-color: transparent;
+    padding-top: 0;
   }
 
   /* Layer segmented switcher */
@@ -72,44 +173,6 @@
     min-width: 34px; text-align: right; font-variant-numeric: tabular-nums;
     font-weight: 600; color: #1f2937; font-size: 11.5px;
   }
-
-  .search-wrap { position: relative; margin-top: 7px; }
-  .search-form {
-    display: flex; align-items: center; gap: 6px;
-  }
-  .search-input-box {
-    position: relative; flex: 1; display: flex; align-items: center;
-  }
-  .search-icon {
-    position: absolute; left: 9px; width: 14px; height: 14px; color: #6b7280; pointer-events: none;
-  }
-  #addr-input {
-    width: 100%; height: 34px; padding: 0 28px 0 30px;
-    border: 1px solid #cbd5e1; border-radius: 6px;
-    font-size: 13px; color: #111827; background: #fff;
-    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  #addr-input:focus {
-    border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
-  }
-  #addr-input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-
-  .clear-btn {
-    position: absolute; right: 5px; width: 22px; height: 22px;
-    border: none; background: transparent; color: #6b7280;
-    font-size: 16px; line-height: 1; cursor: pointer; border-radius: 4px;
-    display: none; align-items: center; justify-content: center; padding: 0;
-  }
-  .clear-btn:hover { background: #f3f4f6; color: #111827; }
-  .clear-btn.visible { display: flex; }
-
-  .search-btn {
-    height: 34px; padding: 0 12px; border: none; border-radius: 6px;
-    background: #1d4ed8; color: #fff; font-size: 12.5px; font-weight: 600;
-    cursor: pointer; white-space: nowrap; transition: background 0.15s;
-  }
-  .search-btn:hover { background: #1e40af; }
-  .search-btn:disabled { background: #93c5fd; cursor: default; }
 
   .suggestions {
     position: absolute; top: calc(100% + 4px); left: 0; right: 0;
@@ -151,12 +214,47 @@
 
   /* Legend & hover info controls */
   .legend {
-    background: rgba(255,255,255,0.95); padding: 10px 13px; border-radius: 6px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2); font-size: 12px; line-height: 1.5;
+    background: rgba(255,255,255,0.96); padding: 10px 13px; border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2); font-size: 12px; line-height: 1.5;
+    border: 1px solid rgba(15, 23, 42, 0.08);
   }
-  .legend h4 { margin: 0 0 5px 0; font-size: 12.5px; }
+  .legend.legend-collapsed {
+    background: transparent; padding: 0; border: none; box-shadow: none;
+  }
+  .legend-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 5px;
+  }
+  .legend h4 { margin: 0; font-size: 12.5px; color: #111827; }
+  .legend-min-btn {
+    width: 22px; height: 22px; border: none; border-radius: 5px;
+    background: #f1f5f9; color: #475569; font-size: 15px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0; flex-shrink: 0;
+    transition: background 0.14s, color 0.14s;
+  }
+  .legend-min-btn:hover { background: #e2e8f0; color: #0f172a; }
   .legend .row { display: flex; align-items: center; }
   .legend .swatch { width: 17px; height: 13px; margin-right: 8px; border: 1px solid #888; flex-shrink: 0; }
+
+  .legend-pill-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(6px);
+    color: #1e293b; font-size: 12px; font-weight: 600;
+    padding: 7px 12px; border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    cursor: pointer; white-space: nowrap;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .legend-pill-btn:hover {
+    background: #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+  }
+  .legend-mini-grad {
+    width: 34px; height: 10px; border-radius: 999px;
+    border: 1px solid rgba(0, 0, 0, 0.22); flex-shrink: 0;
+  }
 
   .hover-info {
     background: rgba(255,255,255,0.95); padding: 7px 11px; border-radius: 6px;
@@ -169,6 +267,7 @@
   .delta-pill {
     display: inline-block; padding: 1px 6px; border-radius: 999px;
     font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+    white-space: nowrap; flex-shrink: 0;
   }
   .delta-down { background: #dcfce7; color: #166534; }
   .delta-up   { background: #fee2e2; color: #991b1b; }
@@ -176,17 +275,25 @@
 
   /* Popups */
   .leaflet-popup-content { max-width: 390px; min-width: 290px; font-size: 12px; line-height: 1.35; margin: 12px 14px; }
-  .leaflet-popup-content h3 { margin: 0 0 3px 0; font-size: 14px; color: #111827; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .leaflet-popup-content h3 {
+    margin: 0 0 3px 0; padding-right: 14px; font-size: 14px; color: #111827;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
   .popup-addr {
     background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
-    padding: 5px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
+    padding: 5px 8px; padding-right: 16px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
     margin-bottom: 7px; line-height: 1.35;
   }
   .popup-outside {
     background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
     padding: 7px 9px; border-radius: 5px; font-size: 12px; line-height: 1.4;
   }
-  .leaflet-popup-content .subtitle { color: #555; margin-bottom: 7px; font-size: 11px; }
+  .popup-sub-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; margin-bottom: 7px;
+  }
+  .leaflet-popup-content .subtitle { color: #555; margin: 0; font-size: 11px; }
+  .compare-toggle-btn { display: none; }
   .leaflet-popup-content table { border-collapse: collapse; width: 100%; }
   .leaflet-popup-content th, .leaflet-popup-content td {
     padding: 3px 4px; border-bottom: 1px solid #eee; vertical-align: top; text-align: left;
@@ -216,54 +323,128 @@
   }
   .share-link-btn:hover { background: #e5e7eb; color: #111827; }
 
-  @media (max-width: 600px) {
-    .top-panel { top: 8px; left: 8px; width: calc(100vw - 58px); padding: 8px 10px; }
+  @media (max-width: 640px) {
+    .top-panel {
+      top: 8px; left: 8px; right: 8px; width: auto;
+      padding: 6px 8px; border-radius: 9px;
+    }
+    .leaflet-top.leaflet-right { top: 56px; }
+    .search-bar-row { gap: 5px; }
+    .search-form { gap: 5px; }
+    #addr-input { font-size: 16px; height: 34px; padding: 0 8px 0 27px; }
+    #addr-input.has-text { padding-right: 24px; }
+    #addr-input::placeholder { font-size: 13px; color: #64748b; }
+    .search-btn { height: 34px; padding: 0 10px; font-size: 12px; }
+    .panel-toggle-btn { height: 34px; padding: 0 7px 0 8px; gap: 4px; font-size: 11.5px; }
     .top-panel h1 { font-size: 13px; }
-    .top-panel .sub { display: none; }
-    .layer-btn { font-size: 11px; padding: 4px 4px; }
+    .top-panel .sub { font-size: 10.5px; }
+    .layer-btn { font-size: 11px; padding: 5px 4px; }
     .hover-info { display: none; }
-    .legend { padding: 7px 9px; font-size: 11px; line-height: 1.35; }
-    .legend h4 { font-size: 11.5px; margin-bottom: 3px; }
-    .legend .swatch { width: 13px; height: 10px; margin-right: 6px; }
-    .leaflet-popup-content { min-width: 260px; max-width: 320px; font-size: 11.5px; }
+    .legend { padding: 8px 10px; font-size: 11px; line-height: 1.4; max-width: calc(100vw - 24px); }
+    .legend h4 { font-size: 11.5px; }
+    .legend .swatch { width: 14px; height: 11px; margin-right: 6px; }
+    .legend-pill-btn { padding: 6px 11px; font-size: 11.5px; }
+
+    /* Mobile Zone Details Popup: compact 2026-27 view by default + inline Compare toggle */
+    .leaflet-popup-content {
+      min-width: 0;
+      max-width: calc(100vw - 36px);
+      font-size: 11.5px;
+      margin: 10px 12px;
+    }
+    .popup-table-wrap {
+      width: min(282px, calc(100vw - 52px));
+    }
+    .popup-table-wrap.show-compare {
+      width: min(344px, calc(100vw - 38px));
+    }
+    .popup-sub-row {
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .compare-toggle-btn {
+      display: inline-flex; align-items: center; gap: 3px;
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;
+      border-radius: 999px; padding: 2px 8px;
+      font-size: 10.5px; font-weight: 600; line-height: 1.4;
+      cursor: pointer; white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .compare-toggle-btn:hover { background: #dbeafe; }
+    .compare-toggle-btn[aria-expanded="true"] {
+      background: #f1f5f9; border-color: #cbd5e1; color: #334155;
+    }
+    .compare-toggle-btn .cmp-chev { font-size: 9.5px; line-height: 1; }
+    .popup-table-wrap:not(.show-compare) .col-compare {
+      display: none;
+    }
+    .popup-table-wrap:not(.show-compare) td.col-2026 {
+      font-weight: 600; color: #111827;
+    }
+    .popup-table-wrap.show-compare th,
+    .popup-table-wrap.show-compare td {
+      padding: 3px 3px;
+    }
+    .popup-table-wrap.show-compare th.num,
+    .popup-table-wrap.show-compare td.num {
+      font-size: 11px;
+    }
   }
 </style>
 </head>
 <body>
 <div id="map"></div>
 
-<div class="top-panel">
-  <h1>Brazoria County — Property Tax Rate Map</h1>
-  <span class="sub">Brazoria County parcels only. Cross-county cities (Pearland, Friendswood, Manvel) are clipped at the county line.</span>
-
-  <div class="layer-bar" role="tablist" aria-label="Tax rate layer">
-    <button type="button" class="layer-btn active" data-layer="2026" role="tab" aria-selected="true">2026–27 Adopted</button>
-    <button type="button" class="layer-btn" data-layer="2025" role="tab" aria-selected="false">2025 Prior</button>
-    <button type="button" class="layer-btn" data-layer="diff" role="tab" aria-selected="false">YoY Change (&Delta;)</button>
-  </div>
-  <div class="layer-caption" id="layer-caption">
-    Adopted Fall 2026 for FY 2027 bills (due Jan 2027). 2027 tax-roll rates adopt Fall 2027.
-  </div>
-
-  <div class="opacity-row">
-    <label for="opacity-slider">Overlay opacity</label>
-    <input type="range" id="opacity-slider" min="0" max="100" step="1" value="72" aria-label="Heatmap overlay opacity">
-    <span class="opacity-val" id="opacity-val">72%</span>
-  </div>
-
+<div class="top-panel" id="top-panel">
   <div class="search-wrap">
-    <form class="search-form" id="search-form" role="search">
-      <div class="search-input-box">
-        <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/>
+    <div class="search-bar-row">
+      <form class="search-form" id="search-form" role="search">
+        <div class="search-input-box">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/>
+          </svg>
+          <input id="addr-input" type="search" placeholder="Search address (e.g. 111 E Locust St)…" autocomplete="off" aria-label="Search Brazoria County address">
+          <button type="button" class="clear-btn" id="clear-btn" title="Clear search" aria-label="Clear search">&times;</button>
+        </div>
+        <button type="submit" class="search-btn" id="search-btn">Search</button>
+      </form>
+      <button type="button" class="panel-toggle-btn" id="panel-toggle-btn" aria-expanded="true" aria-controls="panel-drawer" title="Toggle map layers &amp; controls">
+        <svg class="layers-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 2.5L2.5 6.5 10 10.5l7.5-4L10 2.5z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 10l7.5 4 7.5-4"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.5 13.5l7.5 4 7.5-4"/>
         </svg>
-        <input id="addr-input" type="search" placeholder="Search address (e.g. 111 E Locust St, Angleton)…" autocomplete="off" aria-label="Search Brazoria County address">
-        <button type="button" class="clear-btn" id="clear-btn" title="Clear search" aria-label="Clear search">&times;</button>
-      </div>
-      <button type="submit" class="search-btn" id="search-btn">Search</button>
-    </form>
+        <span class="toggle-text">Layers</span>
+        <span class="layer-badge" id="active-layer-badge">26–27</span>
+        <svg class="chevron-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6l4 4 4-4"/>
+        </svg>
+      </button>
+    </div>
     <ul class="suggestions" id="suggestions" role="listbox"></ul>
     <div class="search-status" id="search-status"></div>
+  </div>
+
+  <div class="panel-drawer" id="panel-drawer">
+    <div class="panel-drawer-inner">
+      <h1>Brazoria County — Property Tax Rate Map</h1>
+      <span class="sub">Brazoria County parcels only. Cross-county cities (Pearland, Friendswood, Manvel) are clipped at the county line.</span>
+
+      <div class="layer-bar" role="tablist" aria-label="Tax rate layer">
+        <button type="button" class="layer-btn active" data-layer="2026" role="tab" aria-selected="true">2026–27 Adopted</button>
+        <button type="button" class="layer-btn" data-layer="2025" role="tab" aria-selected="false">2025 Prior</button>
+        <button type="button" class="layer-btn" data-layer="diff" role="tab" aria-selected="false">YoY Change (&Delta;)</button>
+      </div>
+      <div class="layer-caption" id="layer-caption">
+        Adopted Fall 2026 for FY 2027 bills (due Jan 2027). 2027 tax-roll rates adopt Fall 2027.
+      </div>
+
+      <div class="opacity-row">
+        <label for="opacity-slider">Overlay opacity</label>
+        <input type="range" id="opacity-slider" min="0" max="100" step="1" value="72" aria-label="Heatmap overlay opacity">
+        <span class="opacity-val" id="opacity-val">72%</span>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -348,6 +529,12 @@
     "diff": "Year-over-year change per $100 valuation (2025 → 2026–27): green = lower rate, red = higher.",
   };
 
+  const LAYER_BADGES = {
+    "2026": "26–27",
+    "2025": "2025",
+    "diff": "Δ",
+  };
+
   let bundleMeta = {
     rate_min_2025: 0.3195, rate_max_2025: 3.7840,
     rate_min_2026: 0.3179, rate_max_2026: 3.7748,
@@ -355,11 +542,24 @@
     zones_down: 431, zones_up: 80,
   };
 
+  const mobileMq = window.matchMedia("(max-width: 640px)");
+  let panelCollapsed = mobileMq.matches;
+  let legendCollapsed = mobileMq.matches;
+  let mobileShowComparison = false;
+
+  const topPanelEl = document.getElementById("top-panel");
+  const panelToggleBtn = document.getElementById("panel-toggle-btn");
+  const activeLayerBadgeEl = document.getElementById("active-layer-badge");
+
+  // Prevent map clicks/drags/zooms when interacting with top panel controls
+  L.DomEvent.disableClickPropagation(topPanelEl);
+  L.DomEvent.disableScrollPropagation(topPanelEl);
+
   const SEARCH_EXTENT = "-96.12,28.80,-95.05,29.65";
   const ESRI_BASE = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer";
   const POPUP_OPTS = {
     maxWidth: 395,
-    autoPanPaddingTopLeft: L.point(16, 198),
+    autoPanPaddingTopLeft: L.point(16, 206),
     autoPanPaddingBottomRight: L.point(16, 24),
   };
 
@@ -411,14 +611,40 @@
   };
   info.addTo(map);
 
-  // Legend control (bottom-right)
+  // Legend control (bottom-right, collapsible to pill)
+  const RATE_PILL_GRAD = "linear-gradient(90deg, #ffffcc 0%, #fed976 28%, #fd8d3c 56%, #e31a1c 82%, #b10026 100%)";
+  const DIFF_PILL_GRAD = "linear-gradient(90deg, #15803d 0%, #4ade80 26%, #f3f4f6 50%, #fb923c 74%, #dc2626 100%)";
+
   const legend = L.control({ position: "bottomright" });
   legend.onAdd = function () {
     this._div = L.DomUtil.create("div", "legend");
+    L.DomEvent.disableClickPropagation(this._div);
+    L.DomEvent.disableScrollPropagation(this._div);
+    this._div.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (e.target.closest(".legend-pill-btn")) {
+        setLegendCollapsed(false);
+      } else if (e.target.closest(".legend-min-btn")) {
+        setLegendCollapsed(true);
+      }
+    });
     this.render();
     return this._div;
   };
   legend.render = function () {
+    if (!this._div) return;
+    this._div.classList.toggle("legend-collapsed", legendCollapsed);
+
+    if (legendCollapsed) {
+      const grad = activeLayer === "diff" ? DIFF_PILL_GRAD : RATE_PILL_GRAD;
+      this._div.innerHTML =
+        '<button type="button" class="legend-pill-btn" aria-expanded="false" aria-label="Expand map legend">' +
+        '<span class="legend-mini-grad" style="background:' + grad + '"></span>' +
+        '<span>Legend</span>' +
+        '</button>';
+      return;
+    }
+
     if (activeLayer === "diff") {
       const labels = [
         ["< -$0.05 (larger drop)", DIFF_COLORS[0]],
@@ -429,7 +655,11 @@
         ["+$0.02 to +$0.05", DIFF_COLORS[5]],
         ["≥ +$0.05 (larger rise)", DIFF_COLORS[6]],
       ];
-      let html = "<h4>Rate change per $100 (2025 &rarr; 2026–27)</h4>";
+      let html =
+        '<div class="legend-head">' +
+        '<h4>Rate change per $100 (2025 &rarr; 2026–27)</h4>' +
+        '<button type="button" class="legend-min-btn" title="Minimize legend" aria-label="Minimize legend">&times;</button>' +
+        '</div>';
       for (const [lbl, c] of labels) {
         html += '<div class="row"><div class="swatch" style="background:' + esc(c) + '"></div>' + esc(lbl) + '</div>';
       }
@@ -455,7 +685,11 @@
       ["$3.00 – $3.50", RATE_COLORS[6]],
       ["≥ $3.50", RATE_COLORS[7]],
     ];
-    let html = "<h4>" + esc(title) + "</h4>";
+    let html =
+      '<div class="legend-head">' +
+      '<h4>' + esc(title) + '</h4>' +
+      '<button type="button" class="legend-min-btn" title="Minimize legend" aria-label="Minimize legend">&times;</button>' +
+      '</div>';
     for (const [lbl, c] of labels) {
       html += '<div class="row"><div class="swatch" style="background:' + esc(c) + '"></div>' + esc(lbl) + '</div>';
     }
@@ -520,6 +754,10 @@
       : '';
     const col25Cls = activeLayer === "2025" ? "num active-col" : "num muted";
     const col26Cls = activeLayer === "2026" ? "num active-col" : "num";
+    const cmpOpen = Boolean(mobileShowComparison);
+    const cmpBtnLabel = cmpOpen
+      ? 'Hide 2025 &amp; &Delta; <span class="cmp-chev">&#9652;</span>'
+      : 'Compare 2025 &amp; &Delta; <span class="cmp-chev">&#9662;</span>';
 
     const rows = p.breakdown.map(function (b) {
       const d = b.r26 - b.r25;
@@ -530,9 +768,9 @@
 
       return '<tr><td>' + esc(b.name) +
         '<div class="code">' + esc(b.code) + '</div></td>' +
-        '<td class="' + col25Cls + '">$' + Number(b.r25).toFixed(4) + '</td>' +
-        '<td class="' + col26Cls + '">$' + Number(b.r26).toFixed(4) + '</td>' +
-        '<td class="' + dCls + '">' + dTxt + '</td></tr>';
+        '<td class="' + col25Cls + ' col-compare">$' + Number(b.r25).toFixed(4) + '</td>' +
+        '<td class="' + col26Cls + ' col-2026">$' + Number(b.r26).toFixed(4) + '</td>' +
+        '<td class="' + dCls + ' col-compare">' + dTxt + '</td></tr>';
     }).join("");
 
     let totDeltaCls = "num chg-flat";
@@ -545,20 +783,27 @@
 
     return addrBanner +
       '<h3><span>Zone ' + esc(p.zone_id) + '</span>' + deltaBadgeHtml(p.delta) + '</h3>' +
-      '<div class="subtitle">' + esc(p.entity_count) + ' taxing entities &middot; ' +
-      esc(fmt(p.area_acres)) + ' acres</div>' +
+      '<div class="popup-sub-row">' +
+      '<span class="subtitle">' + esc(p.entity_count) + ' taxing entities &middot; ' +
+      esc(fmt(p.area_acres)) + ' acres</span>' +
+      '<button type="button" class="compare-toggle-btn" aria-expanded="' + (cmpOpen ? "true" : "false") + '">' +
+      cmpBtnLabel +
+      '</button>' +
+      '</div>' +
+      '<div class="popup-table-wrap' + (cmpOpen ? " show-compare" : "") + '">' +
       '<table><thead><tr>' +
       '<th>Entity</th>' +
-      '<th class="num">2025</th>' +
-      '<th class="num">2026–27</th>' +
-      '<th class="num">&Delta;</th>' +
+      '<th class="num col-compare">2025</th>' +
+      '<th class="num col-2026">2026–27</th>' +
+      '<th class="num col-compare">&Delta;</th>' +
       '</tr></thead><tbody>' +
       rows +
       '<tr class="total"><td>TOTAL /$100</td>' +
-      '<td class="num">$' + Number(p.rate_2025).toFixed(4) + '</td>' +
-      '<td class="num">$' + Number(p.rate_2026).toFixed(4) + '</td>' +
-      '<td class="' + totDeltaCls + '">' + esc(fmtSigned(p.delta, 4)) + '</td></tr>' +
+      '<td class="num col-compare">$' + Number(p.rate_2025).toFixed(4) + '</td>' +
+      '<td class="num col-2026">$' + Number(p.rate_2026).toFixed(4) + '</td>' +
+      '<td class="' + totDeltaCls + ' col-compare">' + esc(fmtSigned(p.delta, 4)) + '</td></tr>' +
       '</tbody></table>' +
+      '</div>' +
       '<div class="popup-actions">' +
       '<span class="popup-note">2026–27 = 2026 roll (due Jan 2027)</span>' +
       '<button type="button" class="share-link-btn" data-share-url="' + esc(shareUrl) + '">Copy share link</button>' +
@@ -566,8 +811,29 @@
   }
 
   document.addEventListener("click", function (e) {
+    const cmpBtn = e.target.closest(".compare-toggle-btn");
+    if (cmpBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      mobileShowComparison = !mobileShowComparison;
+      const popupContent = cmpBtn.closest(".leaflet-popup-content");
+      if (popupContent) {
+        const wrap = popupContent.querySelector(".popup-table-wrap");
+        if (wrap) wrap.classList.toggle("show-compare", mobileShowComparison);
+      }
+      cmpBtn.setAttribute("aria-expanded", mobileShowComparison ? "true" : "false");
+      cmpBtn.innerHTML = mobileShowComparison
+        ? 'Hide 2025 &amp; &Delta; <span class="cmp-chev">&#9652;</span>'
+        : 'Compare 2025 &amp; &Delta; <span class="cmp-chev">&#9662;</span>';
+      if (map._popup && map._popup.isOpen()) {
+        map._popup.update();
+      }
+      return;
+    }
+
     const btn = e.target.closest(".share-link-btn");
     if (!btn) return;
+    e.stopPropagation();
     const url = btn.getAttribute("data-share-url");
     if (!url) return;
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -580,7 +846,7 @@
     } else {
       window.prompt("Copy link:", url);
     }
-  });
+  }, true);
 
   // Point-in-polygon helpers
   function computeBBox(coords, box) {
@@ -666,11 +932,58 @@
     return null;
   }
 
-  // Layer switcher & opacity slider UI wiring
+  // Layer switcher, collapsible drawer & opacity slider UI wiring
   const layerCaptionEl = document.getElementById("layer-caption");
   const layerBtns = document.querySelectorAll(".layer-btn[data-layer]");
   const opacitySliderEl = document.getElementById("opacity-slider");
   const opacityValEl = document.getElementById("opacity-val");
+
+  function syncPopupPanPadding() {
+    const mobile = mobileMq.matches;
+    const leftPad = mobile ? 10 : 16;
+    const topPad = panelCollapsed ? 64 : 206;
+    const bottomPad = legendCollapsed ? 48 : (mobile ? 185 : 24);
+    POPUP_OPTS.maxWidth = Math.min(395, Math.max(265, window.innerWidth - 32));
+    POPUP_OPTS.autoPanPaddingTopLeft = L.point(leftPad, topPad);
+    POPUP_OPTS.autoPanPaddingBottomRight = L.point(leftPad, bottomPad);
+    if (geojsonLayer) {
+      geojsonLayer.eachLayer(function (lyr) {
+        const pop = lyr.getPopup();
+        if (pop) {
+          pop.options.maxWidth = POPUP_OPTS.maxWidth;
+          pop.options.autoPanPaddingTopLeft = POPUP_OPTS.autoPanPaddingTopLeft;
+          pop.options.autoPanPaddingBottomRight = POPUP_OPTS.autoPanPaddingBottomRight;
+        }
+      });
+    }
+    if (searchMarker && searchMarker.getPopup()) {
+      const sp = searchMarker.getPopup();
+      sp.options.maxWidth = POPUP_OPTS.maxWidth;
+      sp.options.autoPanPaddingTopLeft = POPUP_OPTS.autoPanPaddingTopLeft;
+      sp.options.autoPanPaddingBottomRight = POPUP_OPTS.autoPanPaddingBottomRight;
+    }
+  }
+
+  function setPanelCollapsed(collapsed) {
+    panelCollapsed = Boolean(collapsed);
+    topPanelEl.classList.toggle("collapsed", panelCollapsed);
+    panelToggleBtn.setAttribute("aria-expanded", panelCollapsed ? "false" : "true");
+    syncPopupPanPadding();
+  }
+
+  function setLegendCollapsed(collapsed) {
+    legendCollapsed = Boolean(collapsed);
+    legend.render();
+    syncPopupPanPadding();
+  }
+
+  panelToggleBtn.addEventListener("click", function () {
+    setPanelCollapsed(!panelCollapsed);
+  });
+
+  // Initialize collapsed states cleanly for mobile (<= 640px) vs desktop (> 640px)
+  setPanelCollapsed(panelCollapsed);
+  activeLayerBadgeEl.textContent = LAYER_BADGES[activeLayer] || "26–27";
 
   function refreshOpenPopups() {
     if (searchMarker && searchMarker.isPopupOpen() && lastPinMeta && lastPinMeta.props) {
@@ -709,6 +1022,7 @@
       btn.classList.toggle("active", isMatch);
       btn.setAttribute("aria-selected", isMatch ? "true" : "false");
     });
+    activeLayerBadgeEl.textContent = LAYER_BADGES[mode] || "26–27";
     layerCaptionEl.textContent = LAYER_CAPTIONS[mode] || "";
     legend.render();
 
@@ -817,6 +1131,7 @@
         },
       }).addTo(map);
 
+      syncPopupPanPadding();
       loadingPill.classList.add("hidden");
 
       if (!hasInitialDeepLink) {
@@ -838,6 +1153,37 @@
   const searchBtn = document.getElementById("search-btn");
   const suggestionsEl = document.getElementById("suggestions");
   const statusEl = document.getElementById("search-status");
+
+  function syncResponsivePlaceholder() {
+    addrInput.placeholder = mobileMq.matches
+      ? "Search address…"
+      : "Search address (e.g. 111 E Locust St)…";
+  }
+  syncResponsivePlaceholder();
+
+  function autoTuckMobile() {
+    if (!mobileMq.matches) return;
+    if (!panelCollapsed) setPanelCollapsed(true);
+    if (!legendCollapsed) setLegendCollapsed(true);
+    closeSuggestions();
+  }
+
+  map.on("preclick", autoTuckMobile);
+  map.on("click", autoTuckMobile);
+  map.on("dragstart", autoTuckMobile);
+  map.on("popupopen", autoTuckMobile);
+
+  if (mobileMq.addEventListener) {
+    mobileMq.addEventListener("change", function (ev) {
+      syncResponsivePlaceholder();
+      setPanelCollapsed(ev.matches);
+      setLegendCollapsed(ev.matches);
+      if (map._popup && map._popup.isOpen()) {
+        map._popup.update();
+      }
+    });
+  }
+  window.addEventListener("resize", syncPopupPanPadding);
 
   let currentSuggestions = [];
   let activeSuggestionIdx = -1;
@@ -881,9 +1227,15 @@
     });
   }
 
+  function syncClearState() {
+    const hasVal = addrInput.value.trim().length > 0;
+    clearBtn.classList.toggle("visible", hasVal);
+    addrInput.classList.toggle("has-text", hasVal);
+  }
+
   addrInput.addEventListener("input", function () {
     const val = addrInput.value.trim();
-    clearBtn.classList.toggle("visible", val.length > 0);
+    syncClearState();
     setStatus("");
 
     if (suggestTimer) clearTimeout(suggestTimer);
@@ -917,7 +1269,7 @@
     closeSuggestions();
     if (chosen) {
       addrInput.value = chosen.text.replace(/, USA$/, "");
-      clearBtn.classList.add("visible");
+      syncClearState();
       runGeocode(chosen.text, chosen.magicKey);
     }
   }
@@ -956,13 +1308,13 @@
 
   document.addEventListener("click", function (e) {
     if (!e.target.closest(".search-wrap")) closeSuggestions();
-  });
+  }, true);
 
   clearBtn.addEventListener("click", function () {
     if (suggestTimer) clearTimeout(suggestTimer);
     if (suggestAbort) suggestAbort.abort();
     addrInput.value = "";
-    clearBtn.classList.remove("visible");
+    syncClearState();
     setStatus("");
     closeSuggestions();
     if (searchMarker) {
@@ -1095,6 +1447,10 @@
     if (suggestTimer) clearTimeout(suggestTimer);
     if (suggestAbort) suggestAbort.abort();
     closeSuggestions();
+    if (mobileMq.matches) {
+      autoTuckMobile();
+      addrInput.blur();
+    }
     setStatus("");
     searchBtn.disabled = true;
     searchBtn.textContent = "…";
@@ -1105,7 +1461,8 @@
         return;
       }
       addrInput.value = res.address;
-      clearBtn.classList.add("visible");
+      syncClearState();
+      syncPopupPanPadding();
       await placePinAndShowZone(res.lat, res.lng, res.address, res.county, true);
     } catch (err) {
       console.error("Geocode error:", err);
@@ -1126,7 +1483,7 @@
   if (!Number.isNaN(initLat) && !Number.isNaN(initLng)) {
     if (initAddr) {
       addrInput.value = initAddr;
-      clearBtn.classList.add("visible");
+      syncClearState();
     }
     map.setView([initLat, initLng], 15);
     placePinAndShowZone(initLat, initLng, initAddr || (initLat.toFixed(5) + ", " + initLng.toFixed(5)), "", false);
