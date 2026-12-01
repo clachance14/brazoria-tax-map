@@ -57,6 +57,22 @@
     font-size: 11px; color: #4b5563; margin-top: 4px; line-height: 1.3;
   }
 
+  .opacity-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 6px;
+    font-size: 11.5px; color: #374151;
+  }
+  .opacity-row label {
+    font-weight: 600; white-space: nowrap; color: #475569; cursor: pointer;
+  }
+  #opacity-slider {
+    flex: 1; height: 5px; margin: 0; cursor: pointer;
+    accent-color: #1d4ed8; touch-action: pan-y;
+  }
+  .opacity-val {
+    min-width: 34px; text-align: right; font-variant-numeric: tabular-nums;
+    font-weight: 600; color: #1f2937; font-size: 11.5px;
+  }
+
   .search-wrap { position: relative; margin-top: 7px; }
   .search-form {
     display: flex; align-items: center; gap: 6px;
@@ -229,6 +245,12 @@
     Adopted Fall 2026 for FY 2027 bills (due Jan 2027). 2027 tax-roll rates adopt Fall 2027.
   </div>
 
+  <div class="opacity-row">
+    <label for="opacity-slider">Overlay opacity</label>
+    <input type="range" id="opacity-slider" min="0" max="100" step="1" value="72" aria-label="Heatmap overlay opacity">
+    <span class="opacity-val" id="opacity-val">72%</span>
+  </div>
+
   <div class="search-wrap">
     <form class="search-form" id="search-form" role="search">
       <div class="search-input-box">
@@ -273,6 +295,13 @@
   const rawLayerParam = initParams.get("layer");
   let activeLayer = (rawLayerParam === "2025" || rawLayerParam === "diff") ? rawLayerParam : "2026";
 
+  const DEFAULT_OPACITY_PCT = 72;
+  const rawOpacityParam = parseInt(initParams.get("opacity"), 10);
+  let opacityPct = (!Number.isNaN(rawOpacityParam) && rawOpacityParam >= 0 && rawOpacityParam <= 100)
+    ? rawOpacityParam
+    : DEFAULT_OPACITY_PCT;
+  let overlayOpacity = opacityPct / 100;
+
   const RATE_BREAKS = [0.50, 1.00, 1.50, 2.00, 2.50, 3.00, 3.50];
   const RATE_COLORS = ["#ffffcc","#ffeda0","#fed976","#feb24c","#fd8d3c","#fc4e2a","#e31a1c","#b10026"];
 
@@ -289,6 +318,11 @@
     return DIFF_COLORS[DIFF_COLORS.length - 1];
   }
 
+  function strokeOpacityForOverlay(fillAlpha) {
+    if (fillAlpha <= 0.01) return 0;
+    return Math.min(1, 0.15 + fillAlpha * 0.95);
+  }
+
   function styleZone(feature) {
     const p = feature.properties;
     let fill;
@@ -303,7 +337,8 @@
       fillColor: fill,
       weight: 0.4,
       color: "#666",
-      fillOpacity: 0.74,
+      opacity: strokeOpacityForOverlay(overlayOpacity),
+      fillOpacity: overlayOpacity,
     };
   }
 
@@ -324,7 +359,7 @@
   const ESRI_BASE = "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer";
   const POPUP_OPTS = {
     maxWidth: 395,
-    autoPanPaddingTopLeft: L.point(16, 170),
+    autoPanPaddingTopLeft: L.point(16, 198),
     autoPanPaddingBottomRight: L.point(16, 24),
   };
 
@@ -456,6 +491,11 @@
     } else {
       next.searchParams.delete("layer");
     }
+    if (opacityPct !== DEFAULT_OPACITY_PCT) {
+      next.searchParams.set("opacity", String(opacityPct));
+    } else {
+      next.searchParams.delete("opacity");
+    }
     window.history.replaceState(null, "", next.toString());
   }
 
@@ -463,6 +503,7 @@
     const u = new URL(window.location.href);
     u.search = "";
     if (activeLayer !== "2026") u.searchParams.set("layer", activeLayer);
+    if (opacityPct !== DEFAULT_OPACITY_PCT) u.searchParams.set("opacity", String(opacityPct));
     if (opts && opts.lat != null && opts.lng != null) {
       u.searchParams.set("lat", Number(opts.lat).toFixed(5));
       u.searchParams.set("lng", Number(opts.lng).toFixed(5));
@@ -599,7 +640,8 @@
       fillColor: base.fillColor,
       weight: 2.5,
       color: "#1d4ed8",
-      fillOpacity: 0.86,
+      opacity: 1,
+      fillOpacity: overlayOpacity <= 0.02 ? 0.04 : Math.min(1, overlayOpacity + 0.12),
     });
     lyr.bringToFront();
   }
@@ -624,9 +666,41 @@
     return null;
   }
 
-  // Layer switcher UI wiring
+  // Layer switcher & opacity slider UI wiring
   const layerCaptionEl = document.getElementById("layer-caption");
   const layerBtns = document.querySelectorAll(".layer-btn[data-layer]");
+  const opacitySliderEl = document.getElementById("opacity-slider");
+  const opacityValEl = document.getElementById("opacity-val");
+
+  function refreshOpenPopups() {
+    if (searchMarker && searchMarker.isPopupOpen() && lastPinMeta && lastPinMeta.props) {
+      searchMarker.setPopupContent(buildPopup(lastPinMeta.props, lastPinMeta));
+    } else if (geojsonLayer) {
+      geojsonLayer.eachLayer(function (lyr) {
+        if (lyr.isPopupOpen()) {
+          lyr.setPopupContent(buildPopup(lyr.feature.properties));
+        }
+      });
+    }
+  }
+
+  opacitySliderEl.value = String(opacityPct);
+  opacityValEl.textContent = opacityPct + "%";
+
+  opacitySliderEl.addEventListener("input", function () {
+    opacityPct = Math.max(0, Math.min(100, parseInt(opacitySliderEl.value, 10) || 0));
+    overlayOpacity = opacityPct / 100;
+    opacityValEl.textContent = opacityPct + "%";
+    if (geojsonLayer) {
+      geojsonLayer.setStyle(styleZone);
+      if (pinnedLayer) applyPinnedStyle(pinnedLayer);
+    }
+  });
+
+  opacitySliderEl.addEventListener("change", function () {
+    syncUrlState(null);
+    refreshOpenPopups();
+  });
 
   function setActiveLayer(mode, updateHistory) {
     activeLayer = mode;
@@ -644,17 +718,7 @@
     }
 
     info.update(pinnedLayer ? pinnedLayer.feature.properties : null);
-
-    // Refresh any open popup so active column highlighting and share URL stay current
-    if (searchMarker && searchMarker.isPopupOpen() && lastPinMeta && lastPinMeta.props) {
-      searchMarker.setPopupContent(buildPopup(lastPinMeta.props, lastPinMeta));
-    } else if (geojsonLayer) {
-      geojsonLayer.eachLayer(function (lyr) {
-        if (lyr.isPopupOpen()) {
-          lyr.setPopupContent(buildPopup(lyr.feature.properties));
-        }
-      });
-    }
+    refreshOpenPopups();
 
     if (updateHistory) syncUrlState(null);
   }
@@ -727,7 +791,12 @@
             mouseover: function (e) {
               const l = e.target;
               if (l !== pinnedLayer) {
-                l.setStyle({ weight: 2, color: "#222", fillOpacity: 0.86 });
+                l.setStyle({
+                  weight: 2,
+                  color: "#222",
+                  opacity: 0.95,
+                  fillOpacity: overlayOpacity <= 0.02 ? 0.08 : Math.min(1, overlayOpacity + 0.14),
+                });
                 l.bringToFront();
                 if (pinnedLayer) pinnedLayer.bringToFront();
               }

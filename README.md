@@ -13,7 +13,8 @@ Interactive web map of all **511 property-tax jurisdiction overlay zones** in Br
 ## Features
 
 - **Address search & pin lookup** — search any Brazoria County street address with autocomplete to see its exact zone, side-by-side 2025 vs 2026–27 breakdown, and per-entity rate deltas.
-- **Shareable deep links** — copy a direct link to any searched address, zone, and active layer (`?layer=diff&lat=...&lng=...&addr=...` or `?zone=Z0278`).
+- **Overlay opacity slider (`0%`–`100%`)** — fade or boost the heatmap overlay (default `72%`) to inspect street names and subdivision roads underneath while keeping zone lookups active.
+- **Shareable deep links** — copy a direct link to any searched address, zone, active layer, and custom opacity (`?layer=diff&opacity=40&lat=...` or `?zone=Z0278`).
 - **Fast async loading** — lightweight app shell (`docs/index.html`) + deduplicated, quantized GeoJSON bundle (`docs/zones.json`, ~461 KB gzipped).
 
 ## Rebuilding / Refreshing Data
