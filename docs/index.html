@@ -22,7 +22,7 @@
   /* Top search + collapsible layers/controls panel */
   .top-panel {
     position: absolute; top: 12px; left: 12px;
-    z-index: 1050; width: min(500px, calc(100vw - 68px));
+    z-index: 1050; width: min(518px, calc(100vw - 68px));
     background: rgba(255, 255, 255, 0.97);
     backdrop-filter: blur(6px);
     padding: 9px 11px;
@@ -108,6 +108,20 @@
   }
   .panel-toggle-btn[aria-expanded="true"] .chevron-icon {
     transform: rotate(180deg);
+  }
+
+  /* Help / How-to-read '?' button */
+  .help-btn {
+    width: 32px; height: 34px; padding: 0;
+    border: 1px solid #cbd5e1; border-radius: 7px;
+    background: #f8fafc; color: #334155;
+    font-size: 14.5px; font-weight: 700; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .help-btn:hover {
+    background: #eff6ff; border-color: #93c5fd; color: #1d4ed8;
   }
 
   /* Collapsible controls drawer below search bar */
@@ -321,6 +335,80 @@
   }
   .share-link-btn:hover { background: #e5e7eb; color: #111827; }
 
+  /* Welcome / How-to-Read Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 2000;
+    background: rgba(15, 23, 42, 0.52);
+    backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop[hidden] { display: none; }
+  .modal-card {
+    width: 100%; max-width: 500px;
+    max-height: min(760px, calc(100vh - 32px));
+    max-height: min(760px, calc(100dvh - 32px));
+    background: #fff; border-radius: 12px;
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.28);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 15px 16px 12px 20px;
+    border-bottom: 1px solid #e5e7eb;
+    background: #fff; flex-shrink: 0;
+  }
+  .modal-header h2 {
+    margin: 0; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.25;
+  }
+  .modal-close-btn {
+    width: 30px; height: 30px; border: none; border-radius: 7px;
+    background: #f1f5f9; color: #475569;
+    font-size: 19px; line-height: 1; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+    transition: background 0.15s, color 0.15s;
+  }
+  .modal-close-btn:hover { background: #e2e8f0; color: #0f172a; }
+  .modal-body {
+    padding: 14px 20px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+  }
+  .modal-section + .modal-section {
+    margin-top: 11px; padding-top: 10px; border-top: 1px solid #f1f5f9;
+  }
+  .modal-section h3 {
+    margin: 0 0 5px 0; font-size: 13.5px; font-weight: 700; color: #1e293b;
+  }
+  .modal-section p {
+    margin: 0; font-size: 13.25px; line-height: 1.52; color: #374151;
+  }
+  .modal-section p + p { margin-top: 8px; }
+  .modal-section ul {
+    margin: 4px 0 0 0; padding-left: 18px;
+    font-size: 13.25px; line-height: 1.5; color: #374151;
+  }
+  .modal-section li + li { margin-top: 5px; }
+  .modal-section strong { color: #111827; font-weight: 600; }
+  .modal-footer {
+    padding: 12px 20px 15px 20px;
+    border-top: 1px solid #e5e7eb;
+    background: #f8fafc; flex-shrink: 0;
+    display: flex; justify-content: flex-end;
+  }
+  .modal-cta-btn {
+    height: 38px; padding: 0 18px;
+    border: none; border-radius: 8px;
+    background: #1d4ed8; color: #fff;
+    font-size: 13.5px; font-weight: 600;
+    cursor: pointer; outline: none;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .modal-cta-btn:hover { background: #1e40af; }
+  .modal-cta-btn:focus-visible { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35); }
+
   @media (max-width: 640px) {
     .top-panel {
       top: 8px; left: 8px; right: 8px; width: auto;
@@ -337,8 +425,22 @@
     #addr-input { font-size: 16px; height: 34px; padding: 0 8px 0 27px; }
     #addr-input.has-text { padding-right: 24px; }
     #addr-input::placeholder { font-size: 13px; color: #64748b; }
-    .search-btn { height: 34px; padding: 0 10px; font-size: 12px; }
-    .panel-toggle-btn { height: 34px; padding: 0 7px 0 8px; gap: 4px; font-size: 11.5px; }
+    .search-btn { height: 34px; padding: 0 9px; font-size: 12px; }
+    .panel-toggle-btn { height: 34px; padding: 0 6px 0 7px; gap: 4px; font-size: 11.5px; }
+    .help-btn { width: 30px; height: 34px; font-size: 14px; }
+    .modal-backdrop { padding: 16px 14px; }
+    .modal-card {
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+    }
+    .modal-header { padding: 13px 14px 11px 16px; }
+    .modal-header h2 { font-size: 15.5px; }
+    .modal-body { padding: 13px 16px; }
+    .modal-section + .modal-section { margin-top: 12px; padding-top: 11px; }
+    .modal-section h3 { font-size: 13px; }
+    .modal-section p, .modal-section ul { font-size: 13px; line-height: 1.48; }
+    .modal-footer { padding: 11px 16px 13px 16px; }
+    .modal-cta-btn { width: 100%; height: 40px; font-size: 14px; }
     .top-panel h1 { font-size: 13px; }
     .top-panel .sub { font-size: 10.5px; }
     .layer-btn { font-size: 11px; padding: 5px 4px; }
@@ -436,6 +538,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6l4 4 4-4"/>
         </svg>
       </button>
+      <button type="button" class="help-btn" id="help-btn" title="How to read this map" aria-label="How to read this map" aria-haspopup="dialog">?</button>
     </div>
     <ul class="suggestions" id="suggestions" role="listbox"></ul>
     <div class="search-status" id="search-status"></div>
@@ -467,6 +570,41 @@
 <div class="loading-pill" id="loading-pill">
   <div class="spinner" id="loading-spinner"></div>
   <span id="loading-text">Loading 511 tax zones…</span>
+</div>
+
+<div class="modal-backdrop" id="welcome-modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="welcome-modal-title">
+    <div class="modal-header">
+      <h2 id="welcome-modal-title">Brazoria County Property Tax Map</h2>
+      <button type="button" class="modal-close-btn" id="welcome-close-btn" title="Close" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <h3>What you're looking at</h3>
+        <p>Two houses a mile apart in Brazoria County can have very different property tax rates. That happens because you don't pay just one property tax. Schools, the county, cities, drainage districts, fire districts, community colleges, and neighborhood water districts each draw their own boundary lines and set their own rates.</p>
+        <p>Where those lines overlap, the rates stack up. Across Brazoria County, they form 511 different tax zones. Light yellow areas have the lowest combined rates, and dark red areas have the highest.</p>
+      </div>
+      <div class="modal-section">
+        <h3>How to read the numbers</h3>
+        <p>Texas lists tax rates in dollars per $100 of property value, which works out to the exact same number as a percentage. A <strong>$2.50</strong> rate means <strong>2.50%</strong> per year. On a $300,000 property, $2.50 per $100 comes out to $7,500 a year.</p>
+      </div>
+      <div class="modal-section">
+        <h3>How to use the map</h3>
+        <ul>
+          <li>Search an address or tap any colored area to see every group that taxes that spot.</li>
+          <li>Open <strong>Layers</strong> to switch between current <strong>2026–27 rates</strong>, last year's <strong>2025 rates</strong>, and <strong>year-over-year changes</strong> (green means the rate dropped, red means it went up).</li>
+          <li>Lower the <strong>opacity slider</strong> to see street and neighborhood names through the colors.</li>
+        </ul>
+      </div>
+      <div class="modal-section">
+        <h3>A quick note on border cities</h3>
+        <p>Pearland, Friendswood, and Manvel cross into neighboring counties. This map stops at the Brazoria County line, since properties on the Harris, Fort Bend, or Galveston side pay a different set of taxes.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="modal-cta-btn" id="welcome-cta-btn">Got it, show the map</button>
+    </div>
+  </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -1516,6 +1654,68 @@
   const initAddr = initParams.get("addr") || "";
   const initZone = initParams.get("zone") || "";
   const hasInitialDeepLink = (!Number.isNaN(initLat) && !Number.isNaN(initLng)) || Boolean(initZone);
+
+  // Welcome / How-to-Read modal wiring + first-visit auto-open
+  const WELCOME_STORAGE_KEY = "brazoria_tax_map_welcome_v1";
+  const welcomeModalEl = document.getElementById("welcome-modal");
+  const welcomeCloseBtn = document.getElementById("welcome-close-btn");
+  const welcomeCtaBtn = document.getElementById("welcome-cta-btn");
+  const helpBtn = document.getElementById("help-btn");
+  let restoreFocusToHelp = false;
+
+  L.DomEvent.disableClickPropagation(welcomeModalEl);
+  L.DomEvent.disableScrollPropagation(welcomeModalEl);
+  welcomeModalEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+
+  function hasSeenWelcome() {
+    try {
+      return window.localStorage.getItem(WELCOME_STORAGE_KEY) === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function markWelcomeSeen() {
+    try {
+      window.localStorage.setItem(WELCOME_STORAGE_KEY, "1");
+    } catch (_) {}
+  }
+
+  function openWelcomeModal(fromHelpBtn) {
+    restoreFocusToHelp = Boolean(fromHelpBtn);
+    closeSuggestions();
+    welcomeModalEl.hidden = false;
+    welcomeCtaBtn.focus();
+  }
+
+  function closeWelcomeModal() {
+    if (welcomeModalEl.hidden) return;
+    welcomeModalEl.hidden = true;
+    markWelcomeSeen();
+    if (restoreFocusToHelp) {
+      restoreFocusToHelp = false;
+      helpBtn.focus();
+    }
+  }
+
+  helpBtn.addEventListener("click", function () {
+    openWelcomeModal(true);
+  });
+  welcomeCloseBtn.addEventListener("click", closeWelcomeModal);
+  welcomeCtaBtn.addEventListener("click", closeWelcomeModal);
+  welcomeModalEl.addEventListener("click", function (e) {
+    if (e.target === welcomeModalEl) closeWelcomeModal();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !welcomeModalEl.hidden) {
+      e.preventDefault();
+      closeWelcomeModal();
+    }
+  });
+
+  if (!hasInitialDeepLink && !hasSeenWelcome()) {
+    openWelcomeModal(false);
+  }
 
   if (!Number.isNaN(initLat) && !Number.isNaN(initLng)) {
     if (initAddr) {
